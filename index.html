@@ -140,6 +140,108 @@
       }
       .win-card h2 { margin: 0 0 6px; font-size: 1.5rem; }
       .win-card p { margin: 0 0 14px; color: var(--ink-dim); }
+      .par-badge {
+        display: none;
+        margin: 0 auto 12px;
+        width: fit-content;
+        padding: 6px 16px;
+        border-radius: 999px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        color: #5c3d00;
+        background: linear-gradient(135deg, #ffe29a, #f5b83d);
+        border: 1px solid #d9a521;
+        box-shadow: 0 4px 14px rgba(217, 165, 33, 0.45);
+      }
+      .par-badge.show { display: block; animation: par-pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+      @keyframes par-pop {
+        0% { transform: scale(0.4) rotate(-6deg); opacity: 0; }
+        60% { transform: scale(1.18) rotate(2deg); opacity: 1; }
+        100% { transform: scale(1) rotate(0deg); opacity: 1; }
+      }
+      button.sound-toggle {
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 0.9rem;
+      }
+      .settings-wrap { position: relative; }
+      .settings-panel {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        z-index: 30;
+        width: min(300px, calc(100vw - 32px));
+        background: var(--panel);
+        border: 1px solid var(--panel-edge);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        padding: 14px 16px 8px;
+      }
+      .settings-panel[hidden] { display: none; }
+      .settings-panel h2 {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        color: var(--ink-dim);
+        margin: 0 0 8px;
+      }
+      .setting-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 9px 0;
+        border-top: 1px solid var(--panel-edge);
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.95rem;
+      }
+      .setting-row small {
+        display: block;
+        font-weight: 500;
+        color: var(--ink-dim);
+        font-size: 0.8rem;
+        margin-top: 1px;
+      }
+      .setting-row input[type="checkbox"] {
+        appearance: none;
+        -webkit-appearance: none;
+        flex: none;
+        width: 48px;
+        height: 28px;
+        margin: 0;
+        border-radius: 999px;
+        background: var(--btn-edge);
+        position: relative;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+      .setting-row input[type="checkbox"]::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+        transition: transform 0.15s ease;
+      }
+      .setting-row input[type="checkbox"]:checked { background: var(--accent); }
+      .setting-row input[type="checkbox"]:checked::after { transform: translateX(20px); }
+      .setting-row input[type="checkbox"]:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .setting-row input[type="checkbox"],
+        .setting-row input[type="checkbox"]::after { transition: none; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .par-badge.show { animation: none; }
+        button { transition: none; }
+      }
 
       .readout {
         display: flex;
@@ -335,6 +437,18 @@
         <div class="stats">
           <span class="stat">Moves <b id="moves">0</b></span>
           <span class="stat">Par <b id="parVal">3</b></span>
+          <span class="settings-wrap">
+            <button class="sound-toggle" id="settingsBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPanel">⚙ Settings</button>
+            <div class="settings-panel" id="settingsPanel" hidden role="group" aria-label="Game feel settings">
+              <h2>Game feel</h2>
+              <label class="setting-row"><span>Sound<small>Rotation, rolling, landing, win</small></span><input type="checkbox" data-setting="sound"></label>
+              <label class="setting-row"><span>Haptics<small>Vibration on landing and win</small></span><input type="checkbox" data-setting="haptics"></label>
+              <label class="setting-row"><span>Particles<small>Landing dust and win confetti</small></span><input type="checkbox" data-setting="particles"></label>
+              <label class="setting-row"><span>Screen shake<small>Tiny shake on long falls</small></span><input type="checkbox" data-setting="shake"></label>
+              <label class="setting-row"><span>Motion effects<small>Marble trail and squash</small></span><input type="checkbox" data-setting="motion"></label>
+              <label class="setting-row"><span>Visual effects<small>Face flash and goal glow</small></span><input type="checkbox" data-setting="visual"></label>
+            </div>
+          </span>
         </div>
       </header>
 
@@ -372,6 +486,7 @@
             <div class="win-banner" id="winBanner">
               <div class="win-card">
                 <h2>🎉 Solved!</h2>
+                <div class="par-badge" id="parBadge">Par!</div>
                 <p id="winText">You reached the goal.</p>
                 <div class="win-btns">
                   <button class="primary" id="nextLevel" type="button">Next level →</button>
@@ -769,6 +884,163 @@
       /* Animation state: rotation interpolation between two bases. */
       var anim = null; /* {from, to, move, t0, dur, onDone} */
       var slideAnim = null; /* {path, idx, t0, dur, win, onDone} */
+      /* ---------------- Game juice: sound, haptics, feel ----------------
+         All synthesized with WebAudio (no audio files). The context is
+         created/resumed only inside a user gesture, per autoplay rules.
+         One toggle controls sound + haptics together. */
+      /* Individual feature toggles, persisted. Reduced-motion users
+         start with shake/particles/motion effects off, but can turn
+         them on explicitly — the setting then wins. */
+      var settings = {
+        sound: true,
+        haptics: true,
+        particles: !reducedMotion,
+        shake: !reducedMotion,
+        motion: !reducedMotion,
+        visual: true
+      };
+      try {
+        var savedSettings = window.localStorage.getItem("marble-maze-settings");
+        if (savedSettings) {
+          var parsedSettings = JSON.parse(savedSettings);
+          Object.keys(settings).forEach(function (key) {
+            if (typeof parsedSettings[key] === "boolean") settings[key] = parsedSettings[key];
+          });
+        } else if (window.localStorage.getItem("marble-maze-sound") === "off") {
+          settings.sound = false;
+          settings.haptics = false;
+        }
+      } catch (err) { /* storage unavailable (private mode, file://) */ }
+      function saveSettings() {
+        try {
+          window.localStorage.setItem("marble-maze-settings", JSON.stringify(settings));
+        } catch (err) { /* ignore */ }
+      }
+      var audioCtx = null;
+      var masterGain = null;
+      var userInteracted = false;
+
+      function ensureAudio() {
+        userInteracted = true;
+        if (!settings.sound) return;
+        try {
+          if (!audioCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            audioCtx = new AC();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.9;
+            masterGain.connect(audioCtx.destination);
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+        } catch (err) { audioCtx = null; }
+      }
+      document.addEventListener("pointerdown", ensureAudio, true);
+      document.addEventListener("keydown", ensureAudio, true);
+
+      function tone(freq, dur, type, vol, slideTo, delay) {
+        if (!settings.sound || !audioCtx || audioCtx.state !== "running") return;
+        var t0 = audioCtx.currentTime + (delay || 0);
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = type || "sine";
+        osc.frequency.setValueAtTime(freq, t0);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t0 + dur);
+        gain.gain.setValueAtTime(0, t0);
+        gain.gain.linearRampToValueAtTime(vol, t0 + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(gain); gain.connect(masterGain);
+        osc.start(t0); osc.stop(t0 + dur + 0.05);
+      }
+      function noiseBurst(dur, filterFreq, vol, delay, q) {
+        if (!settings.sound || !audioCtx || audioCtx.state !== "running") return;
+        var t0 = audioCtx.currentTime + (delay || 0);
+        var len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+        var buffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        var data = buffer.getChannelData(0);
+        for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        var src = audioCtx.createBufferSource(); src.buffer = buffer;
+        var filter = audioCtx.createBiquadFilter();
+        filter.type = "bandpass"; filter.frequency.value = filterFreq; filter.Q.value = q || 0.9;
+        var gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0, t0);
+        gain.gain.linearRampToValueAtTime(vol, t0 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        src.connect(filter); filter.connect(gain); gain.connect(masterGain);
+        src.start(t0);
+      }
+      function vibrate(pattern) {
+        if (!settings.haptics || !userInteracted) return;
+        try {
+          if (navigator.vibrate) navigator.vibrate(pattern);
+        } catch (err) { /* unsupported */ }
+      }
+      function rotateSound(isSpin) {
+        /* soft whoosh + a faint mechanical click */
+        noiseBurst(isSpin ? 0.22 : 0.3, isSpin ? 900 : 620, 0.1, 0, 0.7);
+        tone(isSpin ? 520 : 380, 0.07, "triangle", 0.045, isSpin ? 760 : 540);
+      }
+      function rollTick() {
+        noiseBurst(0.035, 2100, 0.05, 0, 2.2);
+        tone(1250, 0.03, "sine", 0.025, 900);
+      }
+      function thock(cells) {
+        /* Bigger fall = lower, louder thock. */
+        var k = Math.min(3, cells);
+        tone(210 - k * 32, 0.16 + k * 0.03, "sine", 0.16 + k * 0.07, 62);
+        noiseBurst(0.07, 480, 0.08 + k * 0.035, 0, 1.1);
+      }
+      function winSound() {
+        var notes = [523.25, 659.25, 783.99, 1046.5]; /* C E G C */
+        notes.forEach(function (f, i) {
+          tone(f, 0.34, "triangle", 0.14, null, 0.07 + i * 0.11);
+          tone(f * 2, 0.2, "sine", 0.035, null, 0.07 + i * 0.11);
+        });
+      }
+      function uiClick() {
+        tone(880, 0.05, "triangle", 0.06, 660);
+        noiseBurst(0.025, 2600, 0.03, 0, 2);
+      }
+
+      /* Transient feel effects. All disabled under reduced motion. */
+      var squash = null;    /* {t0, amp} landing squash-and-stretch */
+      var shake = null;     /* {t0, amp} tiny shake on long falls */
+      var faceFlash = null; /* {t0, color} new down-face highlight */
+      var dust = [];        /* landing dust puffs, local cube space */
+      var trail = [];       /* fading marble ghosts during a slide */
+      var lastTickCell = -1;
+
+      function spawnDust(cellPos, cells) {
+        if (!settings.particles) return;
+        var count = Math.min(22, 5 + cells * 6);
+        var R = basis[0], U = basis[1];
+        for (var i = 0; i < count && dust.length < 60; i++) {
+          var side = (Math.random() - 0.5) * 2.4;
+          var up = Math.random() * 0.9 + 0.25;
+          dust.push({
+            p: cellPos.slice(),
+            v: [
+              R[0] * side + U[0] * up,
+              R[1] * side + U[1] * up,
+              R[2] * side + U[2] * up
+            ],
+            life: 1,
+            decay: 0.03 + Math.random() * 0.03,
+            size: 0.05 + Math.random() * 0.09
+          });
+        }
+      }
+      function onLand(cells, cellPos) {
+        if (cells <= 0) return;
+        thock(cells);
+        vibrate(Math.min(45, 12 + cells * 11));
+        if (settings.motion) {
+          squash = { t0: performance.now(), amp: Math.min(0.34, 0.14 + cells * 0.08) };
+        }
+        spawnDust(cellPos, cells);
+        if (cells >= 3 && settings.shake) shake = { t0: performance.now(), amp: 3.2 };
+      }
+
 
       function easeInOut(t) {
         return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -851,6 +1123,7 @@
         moveCount++; /* every rotation counts, even if the marble can't roll */
         movesEl.textContent = moveCount;
         busy = true;
+        rotateSound(name.indexOf("spin") === 0);
         var gen = resetGen;
         var from = basis.map(function (v) { return v.slice(); });
         var to = MOVES[name](basis);
@@ -860,6 +1133,9 @@
           basis = to;
           anim = null;
           updateReadout();
+          if (name.indexOf("tip") === 0 && settings.visual) {
+            faceFlash = { t0: performance.now(), color: faceOf(neg(to[1])).color };
+          }
           startSlide(true);
         }, ROT_MS + 20);
       }
@@ -872,6 +1148,7 @@
           busy = false;
           return;
         }
+        lastTickCell = 0;
         slideAnim = {
           path: res.path, idx: 0,
           t0: performance.now(),
@@ -885,6 +1162,7 @@
           marbleCell = last.slice();
           marblePos = last.slice();
           slideAnim = null;
+          onLand(res.path.length - 1, last);
           if (res.win) return finishWin();
           busy = false;
         }, total + 20);
@@ -903,7 +1181,19 @@
           " (par " + LEVEL.par + ")." +
           (isLast ? " That's every level — nice solving!" : "");
         nextLevelBtn.style.display = isLast ? "none" : "";
+        var badge = document.getElementById("parBadge");
+        if (moveCount < LEVEL.par) {
+          badge.textContent = "★ Under par!";
+          badge.classList.add("show");
+        } else if (moveCount === LEVEL.par) {
+          badge.textContent = "★ Par!";
+          badge.classList.add("show");
+        } else {
+          badge.classList.remove("show");
+        }
         winBanner.classList.add("show");
+        winSound();
+        vibrate([35, 60, 35, 60, 90]);
         burstConfetti();
       }
 
@@ -917,6 +1207,8 @@
         won = false;
         undoStack = [];
         particles = [];
+        dust = []; trail = []; squash = null; shake = null; faceFlash = null;
+        document.getElementById("parBadge").classList.remove("show");
         winBanner.classList.remove("show");
         updateReadout();
         busy = true;
@@ -932,6 +1224,8 @@
         marblePos = s.cell.slice();
         moveCount = s.moves;
         won = false;
+        dust = []; trail = []; squash = null; shake = null; faceFlash = null;
+        document.getElementById("parBadge").classList.remove("show");
         winBanner.classList.remove("show");
         updateReadout();
       }
@@ -966,6 +1260,7 @@
       /* ---------------- Confetti ---------------- */
       var CONFETTI_COLORS = ["#e0653a", "#8b5cf6", "#43b581", "#d9a521", "#3a8dde", "#17a398"];
       function burstConfetti() {
+        if (!settings.particles) return;
         /* Particles live in local cube space; "up" is the current U axis
            and gravity pulls along -U, so the burst behaves in any
            orientation. Moves are locked once won, so the basis is stable. */
@@ -1009,6 +1304,17 @@
         var W = canvas.width;
         if (!W) return;
         ctx.clearRect(0, 0, W, W);
+        ctx.save();
+        if (shake && settings.shake) {
+          var shakeAge = now - shake.t0;
+          if (shakeAge < 260) {
+            var shakeAmp = shake.amp * (W / 600) * (1 - shakeAge / 260);
+            ctx.translate(
+              Math.sin(shakeAge * 0.55) * shakeAmp,
+              Math.cos(shakeAge * 0.71) * shakeAmp * 0.7
+            );
+          } else shake = null;
+        }
         var cell = W / (N + 1.35);
         var offX = cell * 0.17, offY = cell * 0.17; /* oblique depth shift per layer */
         var cx = W / 2, cy = W / 2;
@@ -1054,6 +1360,38 @@
         drawShell(project, disp, -0.52, "rgba(140,150,175,0.35)", false);
         drawShell(project, disp, N - 0.48, faceOf(disp.basis[2]).color, true);
 
+        /* New down-face flash: bottom edge of the front shell glows
+           briefly in that face's color after a tip. */
+        if (faceFlash && settings.visual) {
+          var flashAge = now - faceFlash.t0;
+          if (flashAge < 480) {
+            var f1 = viewPlanePoint(disp, -0.52, -0.52, N - 0.48, project);
+            var f2 = viewPlanePoint(disp, N - 0.48, -0.52, N - 0.48, project);
+            ctx.save();
+            ctx.globalAlpha = 0.85 * (1 - flashAge / 480);
+            ctx.strokeStyle = faceFlash.color;
+            ctx.lineWidth = Math.max(3, cell * 0.09);
+            ctx.lineCap = "round";
+            ctx.shadowColor = faceFlash.color;
+            ctx.shadowBlur = cell * 0.22;
+            ctx.beginPath(); ctx.moveTo(f1.x, f1.y); ctx.lineTo(f2.x, f2.y); ctx.stroke();
+            ctx.restore();
+          } else faceFlash = null;
+        }
+
+        /* Marble motion trail (fading ghosts, capped). */
+        if (trail.length && settings.motion) {
+          trail = trail.filter(function (tp) { return tp.life > 0; });
+          trail.forEach(function (tp) {
+            tp.life -= 0.09;
+            var tpr = project(tp.p);
+            ctx.beginPath();
+            ctx.arc(tpr.x, tpr.y, cell * 0.3 * Math.max(0, tp.life), 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(245, 168, 61, " + (0.16 * Math.max(0, tp.life)) + ")";
+            ctx.fill();
+          });
+        }
+
         /* --- Painter's algorithm: back layers first --- */
         var items = [];
         LEVEL.walls.forEach(function (w) {
@@ -1071,7 +1409,7 @@
         items.forEach(function (it) {
           if (it.kind === "wall") drawBlock(it.pr, cell, laneC);
           else if (it.kind === "goal") drawGoal(it.pr, cell, now);
-          else drawMarble(it.pr, cell);
+          else drawMarble(it.pr, cell, now);
         });
 
         /* --- Confetti --- */
@@ -1090,6 +1428,23 @@
             ctx.globalAlpha = 1;
           });
         }
+
+        /* Landing dust puffs. */
+        if (dust.length && settings.particles) {
+          var gDust = neg(basis[1]);
+          dust = dust.filter(function (pt) { return pt.life > 0; });
+          dust.forEach(function (pt) {
+            pt.v[0] += gDust[0] * 0.012; pt.v[1] += gDust[1] * 0.012; pt.v[2] += gDust[2] * 0.012;
+            pt.p[0] += pt.v[0] * 0.035; pt.p[1] += pt.v[1] * 0.035; pt.p[2] += pt.v[2] * 0.035;
+            pt.life -= pt.decay;
+            var dpr = project(pt.p);
+            ctx.beginPath();
+            ctx.arc(dpr.x, dpr.y, pt.size * cell * (1.6 - pt.life), 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(190, 198, 214, " + (0.35 * Math.max(0, pt.life)) + ")";
+            ctx.fill();
+          });
+        }
+        ctx.restore();
       }
 
       /* Project a point given in *view* coordinates (a, b, c) by converting
@@ -1188,13 +1543,24 @@
       }
 
       function drawGoal(pr, cell, now) {
-        var pulse = 1 + 0.08 * Math.sin(now / 320);
+        var pulse = settings.visual ? 1 + 0.08 * Math.sin(now / 320) : 1;
         var r = cell * 0.34 * pulse;
         ctx.save();
+        if (settings.visual) {
+          var glowT = 0.5 + 0.5 * Math.sin(now / 320);
+          ctx.beginPath();
+          ctx.arc(pr.x, pr.y, r * (1.55 + glowT * 0.45), 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(67, 181, 129, " + (0.28 * (1 - glowT) + 0.06) + ")";
+          ctx.lineWidth = Math.max(1.5, cell * 0.035);
+          ctx.stroke();
+        }
+        ctx.shadowColor = "rgba(67, 181, 129, 0.75)";
+        ctx.shadowBlur = settings.visual ? cell * 0.18 : 0;
         ctx.beginPath();
         ctx.arc(pr.x, pr.y, r * 1.45, 0, Math.PI * 2);
         ctx.fillStyle = "rgba(67, 181, 129, 0.16)";
         ctx.fill();
+        ctx.shadowBlur = 0;
         ctx.beginPath();
         ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2);
         ctx.strokeStyle = "#43b581";
@@ -1212,13 +1578,42 @@
         ctx.restore();
       }
 
-      function drawMarble(pr, cell) {
+      function drawMarble(pr, cell, now) {
         var r = cell * 0.35;
-        /* soft shadow, offset along screen-down */
+        /* Height above the landing cell shrinks/fades the shadow and
+           pushes it toward the surface the marble is falling to. */
+        var remaining = 0;
+        if (slideAnim) {
+          var endCell = slideAnim.path[slideAnim.path.length - 1];
+          remaining = Math.abs(endCell[0] - marblePos[0]) +
+            Math.abs(endCell[1] - marblePos[1]) +
+            Math.abs(endCell[2] - marblePos[2]);
+        }
+        var shadowScale = Math.max(0.42, 1 - remaining * 0.17);
         ctx.beginPath();
-        ctx.ellipse(pr.x + r * 0.16, pr.y + r * 0.78, r * 0.82, r * 0.3, 0, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(8, 10, 20, 0.28)";
+        ctx.ellipse(
+          pr.x + r * 0.16,
+          pr.y + r * 0.78 + Math.min(2.2, remaining) * cell * 0.42,
+          r * 0.82 * shadowScale, r * 0.3 * shadowScale, 0, 0, Math.PI * 2
+        );
+        ctx.fillStyle = "rgba(8, 10, 20, " + (0.28 * shadowScale) + ")";
         ctx.fill();
+        /* Squash-and-stretch: springy landing squash along gravity
+           (screen-down), slight stretch while sliding. */
+        var scaleX = 1, scaleY = 1;
+        if (settings.motion) {
+          if (slideAnim) { scaleY = 1.055; scaleX = 0.972; }
+          if (squash) {
+            var squashAge = (now || performance.now()) - squash.t0;
+            if (squashAge < 460) {
+              var amt = squash.amp * Math.exp(-squashAge / 115) * Math.cos(squashAge / 40);
+              scaleY = 1 - amt;
+              scaleX = 1 + amt * 0.65;
+            } else squash = null;
+          }
+        }
+        var rx = r * scaleX, ry = r * scaleY;
+        var cyOff = r - ry; /* keep the bottom planted while squashing */
         var grad = ctx.createRadialGradient(
           pr.x - r * 0.38, pr.y - r * 0.42, r * 0.12,
           pr.x, pr.y, r * 1.05
@@ -1228,7 +1623,7 @@
         grad.addColorStop(0.75, "#d97a16");
         grad.addColorStop(1, "#a85408");
         ctx.beginPath();
-        ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2);
+        ctx.ellipse(pr.x, pr.y + cyOff, rx, ry, 0, 0, Math.PI * 2);
         ctx.fillStyle = grad;
         ctx.fill();
         ctx.strokeStyle = "rgba(120, 58, 4, 0.55)";
@@ -1236,7 +1631,7 @@
         ctx.stroke();
         /* specular dot */
         ctx.beginPath();
-        ctx.arc(pr.x - r * 0.36, pr.y - r * 0.42, r * 0.16, 0, Math.PI * 2);
+        ctx.arc(pr.x - rx * 0.36, pr.y + cyOff - ry * 0.42, r * 0.16, 0, Math.PI * 2);
         ctx.fillStyle = "rgba(255,255,255,0.85)";
         ctx.fill();
       }
@@ -1258,9 +1653,66 @@
             p0[1] + (p1[1] - p0[1]) * frac,
             p0[2] + (p1[2] - p0[2]) * frac
           ];
+          var cellIdx = Math.floor(f);
+          if (cellIdx > lastTickCell) {
+            lastTickCell = cellIdx;
+            rollTick();
+          }
+          if (settings.motion) {
+            trail.push({ p: marblePos.slice(), life: 1 });
+            if (trail.length > 16) trail.shift();
+          }
         }
         draw(now);
       }
+
+      /* ---------------- Settings menu ---------------- */
+      var settingsBtn = document.getElementById("settingsBtn");
+      var settingsPanel = document.getElementById("settingsPanel");
+      var settingInputs = settingsPanel.querySelectorAll("input[data-setting]");
+      function syncSettingsUI() {
+        settingInputs.forEach(function (input) {
+          input.checked = !!settings[input.getAttribute("data-setting")];
+        });
+      }
+      function setSettingsOpen(open) {
+        settingsPanel.hidden = !open;
+        settingsBtn.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) syncSettingsUI();
+      }
+      settingsBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        ensureAudio();
+        setSettingsOpen(settingsPanel.hidden);
+        uiClick();
+      });
+      settingsPanel.addEventListener("click", function (e) { e.stopPropagation(); });
+      document.addEventListener("click", function () {
+        if (!settingsPanel.hidden) setSettingsOpen(false);
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && !settingsPanel.hidden) {
+          setSettingsOpen(false);
+          settingsBtn.focus();
+        }
+      });
+      settingInputs.forEach(function (input) {
+        input.addEventListener("change", function () {
+          var key = input.getAttribute("data-setting");
+          settings[key] = input.checked;
+          saveSettings();
+          if (key === "sound" && input.checked) {
+            ensureAudio();
+            uiClick();
+          }
+          if (key === "haptics" && input.checked) vibrate(18);
+          if (!settings.particles) { dust = []; particles = []; }
+          if (!settings.motion) { trail = []; squash = null; }
+          if (!settings.shake) shake = null;
+          if (!settings.visual) faceFlash = null;
+        });
+      });
+      syncSettingsUI();
 
       /* ---------------- Input ---------------- */
       function bind(id, move) {
@@ -1277,16 +1729,18 @@
       bind("tipLeft", "tip_right");
       bind("tipRight", "tip_left");
 
-      document.getElementById("resetBtn").addEventListener("click", reset);
-      document.getElementById("playAgain").addEventListener("click", reset);
-      document.getElementById("undoBtn").addEventListener("click", undo);
+      document.getElementById("resetBtn").addEventListener("click", function () { uiClick(); reset(); });
+      document.getElementById("playAgain").addEventListener("click", function () { uiClick(); reset(); });
+      document.getElementById("undoBtn").addEventListener("click", function () { uiClick(); undo(); });
       document.getElementById("nextLevel").addEventListener("click", function () {
+        uiClick();
         setLevel(levelIndex + 1);
       });
       var lvlBtns = document.querySelectorAll(".lvl-btn");
       for (var li = 0; li < lvlBtns.length; li++) {
         (function (btn) {
           btn.addEventListener("click", function () {
+            uiClick();
             setLevel(Number(btn.getAttribute("data-level")));
           });
         })(lvlBtns[li]);
@@ -1294,6 +1748,7 @@
       var hintBar = document.getElementById("hintBar");
       var hintBtn = document.getElementById("hintBtn");
       hintBtn.addEventListener("click", function () {
+        uiClick();
         hintBar.classList.toggle("show");
         hintBtn.classList.toggle("flash", hintBar.classList.contains("show"));
       });

@@ -76,6 +76,12 @@ python3 tools/generate_levels.py --seed 7 --pool 20000
 
 It is deterministic: the default seed and pool reproduce the shipped fifteen levels exactly. A run takes a couple of minutes, since every candidate gets a full BFS solve and difficulty analysis.
 
+## Game feel and settings
+
+The cube is juicy: synthesized WebAudio sounds (rotation whoosh, rolling ticks, a landing thock that deepens with fall distance, a win arpeggio — no audio files), haptic pulses on landing, marble squash-and-stretch with a height-aware drop shadow, a motion trail, landing dust, a down-face color flash after tips, a glowing pulsing goal, a tiny screen shake on long falls, and a Par / Under-par badge on the win card.
+
+The **⚙ Settings** menu (top right) toggles each of these individually — Sound, Haptics, Particles, Screen shake, Motion effects (trail & squash), and Visual effects (face flash & goal glow). Choices persist in `localStorage` and take effect immediately. If your system prefers reduced motion, shake/particles/motion effects start off; you can still turn them on.
+
 ## Tech
 
 One self-contained `index.html`: HTML, CSS, vanilla JavaScript, Canvas 2D. No build step, no dependencies. Open the file in a browser or serve it from GitHub Pages.
