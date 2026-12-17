@@ -16,16 +16,30 @@ All tip inputs use the same pull-the-cube mapping: input right = the front face 
 
 - **Touch:** swipe to tip, two-finger twist to spin
 - **Mouse:** drag to tip
-- **Keyboard:** arrow keys / WASD to tip, 1/2/3 to pick a level
+- **Keyboard:** arrow keys / WASD to tip, Q/E to spin, 1–9/0 to pick levels 1–10, [ ] for previous/next level
 - On-screen tip pad and spin buttons work too
 
 ## Levels
 
-Three solver-verified levels — par is the provable minimum, found by breadth-first search over every marble position × cube orientation:
+Fifteen solver-verified levels in three difficulty tiers of five, ordered as a gradual staircase: difficulty scores (see below) climb from 36.5 to 72.2 in steps of about +2 to +3.5, including across tier boundaries. Par is the provable minimum, found by breadth-first search over every marble position × cube orientation. The three original hand-made levels anchor the campaign (Levels 1, 8 and 12); the other twelve were generated and selected against target scores by `tools/generate_levels.py`.
 
-1. **First Tilt** — par 3
-2. **False Floor** — par 5 (the depth-lane trick)
-3. **Around the Corner** — par 7
+| # | Tier | Level | Par | Difficulty |
+|---|------|-------|-----|------------|
+| 1 | Easy | First Tilt | 3 | 36.5 |
+| 2 | Easy | Sideways Rain | 4 | 38.6 |
+| 3 | Easy | Lane Change | 2 | 40.7 |
+| 4 | Easy | Glass Staircase | 5 | 42.7 |
+| 5 | Easy | The Long Way Down | 4 | 44.7 |
+| 6 | Medium | Pocket Change | 4 | 47.2 |
+| 7 | Medium | Wrong Lane | 6 | 49.5 |
+| 8 | Medium | False Floor | 5 | 52.0 |
+| 9 | Medium | Ceiling Fan | 7 | 54.7 |
+| 10 | Medium | Back Door | 6 | 57.3 |
+| 11 | Hard | Blind Spot | 6 | 60.2 |
+| 12 | Hard | Around the Corner | 7 | 63.6 |
+| 13 | Hard | The Shaft | 9 | 66.5 |
+| 14 | Hard | No Floor | 10 | 69.3 |
+| 15 | Hard | Event Horizon | 10 | 72.2 |
 
 ## Solver and difficulty detector
 
@@ -48,7 +62,19 @@ On top of the solver, the difficulty detector scores each level 0–100 from fiv
 - **Concept load** (15%) — tips, distinct front faces, and false-floor passes the solution demands.
 - **Recovery cost** (10%) — extra moves needed to get back on track after one wrong move.
 
-Current scores: First Tilt 36.5, False Floor 52.0, Around the Corner 63.6.
+Scores for all fifteen levels are in the table above; the anchors score First Tilt 36.5, False Floor 52.0, Around the Corner 63.6.
+
+## Level generator
+
+`tools/generate_levels.py` (Python 3, standard library only) builds the campaign: it rolls a seeded random pool of candidate layouts, scores each with the difficulty detector, hill-climbs mutations for any slot the pool can't hit closely, and selects one level per slot against a target-score staircase, with quality filters (solvable, par range per tier, at least one tip in the solution, deception required in Medium/Hard, no near-duplicates or rotated copies).
+
+```sh
+python3 tools/generate_levels.py            # candidate report + staircase table
+python3 tools/generate_levels.py --json     # full LEVELS data as JSON
+python3 tools/generate_levels.py --seed 7 --pool 20000
+```
+
+It is deterministic: the default seed and pool reproduce the shipped fifteen levels exactly. A run takes a couple of minutes, since every candidate gets a full BFS solve and difficulty analysis.
 
 ## Tech
 

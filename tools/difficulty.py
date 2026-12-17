@@ -257,9 +257,9 @@ def _parse_cell(text):
 def parse_levels(html):
     """Extract (cube_size_n, levels) from the index.html source.
 
-    Each level is a dict with name, par (declared, may be None), start, goal
-    and walls.  Only the fields the solver needs are read; tags and hints in
-    the page are ignored.
+    Each level is a dict with name, tier (may be None), par (declared, may
+    be None), start, goal and walls.  Tags and hints in the page are
+    ignored.
     """
     m = re.search(r"\bvar\s+N\s*=\s*(\d+)", html)
     n = int(m.group(1)) if m else 4
@@ -272,6 +272,7 @@ def parse_levels(html):
     levels = []
     for chunk in _split_objects(array_text):
         name = re.search(r'name\s*:\s*"([^"]*)"', chunk)
+        tier = re.search(r'tier\s*:\s*"([^"]*)"', chunk)
         par = re.search(r"\bpar\s*:\s*(\d+)", chunk)
         start = re.search(r"start\s*:\s*(\[[^\]]*\])", chunk)
         goal = re.search(r"goal\s*:\s*(\[[^\]]*\])", chunk)
@@ -283,6 +284,7 @@ def parse_levels(html):
         levels.append(
             {
                 "name": name.group(1),
+                "tier": tier.group(1) if tier else None,
                 "par": int(par.group(1)) if par else None,
                 "start": _parse_cell(start.group(1)),
                 "goal": _parse_cell(goal.group(1)),
@@ -331,7 +333,7 @@ def _false_floor_passes(slides):
     return count
 
 
-def analyze_level(level, n=4):
+def analyze_level(level, n=4, random_trials=RANDOM_TRIALS):
     """Solve one level and score its difficulty.
 
     ``level`` is {"name", "start", "goal", "walls"} with an optional
@@ -339,12 +341,27 @@ def analyze_level(level, n=4):
     par, one shortest solution (internal names and player labels), the
     0-100 difficulty score with its five normalized components, and the raw
     metrics behind them.  Unsolvable levels get score/components of None.
+
+    ``random_trials`` controls the simulated random player (a raw stat
+    only, never part of the score); pass 0 to skip it, e.g. when scoring
+    thousands of generated candidates.
     """
     walls = {tuple(w) for w in level["walls"]}
     goal = tuple(level["goal"])
 
+    # A slide depends only on the marble cell and the gravity direction
+    # (-U), of which there are just six, so cache slide results: scoring
+    # thousands of generated candidates reuses most of them.
+    _slide_cache = {}
+
+    def cached_slide(pos, basis):
+        key = (tuple(pos), basis[1])
+        if key not in _slide_cache:
+            _slide_cache[key] = slide(pos, basis, walls, goal, n)
+        return _slide_cache[key]
+
     # Free initial drop in the identity orientation.
-    start_pos, start_won, start_path = slide(level["start"], IDENTITY, walls, goal, n)
+    start_pos, start_won, start_path = cached_slide(level["start"], IDENTITY)
     s0 = (start_pos, IDENTITY)
 
     # Forward BFS over every reachable state, recording all transitions.
@@ -360,7 +377,7 @@ def analyze_level(level, n=4):
         trans = {}
         for move_name, transform in MOVES.items():
             new_basis = transform(basis)
-            end_pos, won, path = slide(pos, new_basis, walls, goal, n)
+            end_pos, won, path = cached_slide(pos, new_basis)
             nxt = (end_pos, new_basis)
             trans[move_name] = (nxt, won, path)
             if nxt not in dist:
@@ -374,6 +391,7 @@ def analyze_level(level, n=4):
 
     result = {
         "name": level.get("name", "(unnamed)"),
+        "tier": level.get("tier"),
         "declared_par": level.get("par"),
         "reachable_states": len(dist),
     }
@@ -498,7 +516,7 @@ def analyze_level(level, n=4):
     move_names = list(MOVES)
     total_steps = 0
     capped = 0
-    for _ in range(RANDOM_TRIALS):
+    for _ in range(random_trials):
         state = s0
         steps = 0
         while steps < RANDOM_STEP_CAP:
@@ -510,7 +528,7 @@ def analyze_level(level, n=4):
         else:
             capped += 1
         total_steps += steps
-    random_avg = total_steps / RANDOM_TRIALS if par > 0 else 0.0
+    random_avg = total_steps / random_trials if (par > 0 and random_trials) else 0.0
 
     # --- Normalized components ---------------------------------------------
     length = par / (par + LENGTH_SATURATION) if par > 0 else 0.0

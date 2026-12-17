@@ -250,16 +250,34 @@
 
       .level-picker {
         display: flex;
+        flex-direction: column;
         gap: 8px;
-        flex-wrap: wrap;
         margin-bottom: 14px;
       }
+      .tier-group {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: stretch;
+      }
+      .tier-label {
+        flex: 0 0 62px;
+        display: flex;
+        align-items: center;
+        font-size: 0.78rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        color: var(--ink-dim);
+      }
       .level-picker button {
-        flex: 1 1 150px;
+        flex: 1 1 118px;
         display: flex;
         align-items: baseline;
         justify-content: center;
         gap: 8px;
+        padding: 8px 10px;
+        font-size: 0.92rem;
       }
       .level-picker button .lvl-par {
         font-size: 0.78rem;
@@ -313,7 +331,7 @@
     <div class="wrap">
       <header class="top">
         <h1>Marble Maze</h1>
-        <span class="level-tag" id="levelTag">Level 1 · “First Tilt” — a marble in a glass cube</span>
+        <span class="level-tag" id="levelTag">Level 1 of 15 · Easy · “First Tilt” — a marble in a glass cube</span>
         <div class="stats">
           <span class="stat">Moves <b id="moves">0</b></span>
           <span class="stat">Par <b id="parVal">3</b></span>
@@ -321,9 +339,30 @@
       </header>
 
       <nav class="level-picker" aria-label="Choose a level">
-        <button type="button" class="lvl-btn active" data-level="0">1 · First Tilt <span class="lvl-par">Par 3</span></button>
-        <button type="button" class="lvl-btn" data-level="1">2 · False Floor <span class="lvl-par">Par 5</span></button>
-        <button type="button" class="lvl-btn" data-level="2">3 · Around the Corner <span class="lvl-par">Par 7</span></button>
+        <div class="tier-group" role="group" aria-label="Easy levels">
+          <span class="tier-label">Easy</span>
+          <button type="button" class="lvl-btn active" data-level="0">1 · First Tilt <span class="lvl-par">Par 3</span></button>
+          <button type="button" class="lvl-btn" data-level="1">2 · Sideways Rain <span class="lvl-par">Par 4</span></button>
+          <button type="button" class="lvl-btn" data-level="2">3 · Lane Change <span class="lvl-par">Par 2</span></button>
+          <button type="button" class="lvl-btn" data-level="3">4 · Glass Staircase <span class="lvl-par">Par 5</span></button>
+          <button type="button" class="lvl-btn" data-level="4">5 · The Long Way Down <span class="lvl-par">Par 4</span></button>
+        </div>
+        <div class="tier-group" role="group" aria-label="Medium levels">
+          <span class="tier-label">Medium</span>
+          <button type="button" class="lvl-btn" data-level="5">6 · Pocket Change <span class="lvl-par">Par 4</span></button>
+          <button type="button" class="lvl-btn" data-level="6">7 · Wrong Lane <span class="lvl-par">Par 6</span></button>
+          <button type="button" class="lvl-btn" data-level="7">8 · False Floor <span class="lvl-par">Par 5</span></button>
+          <button type="button" class="lvl-btn" data-level="8">9 · Ceiling Fan <span class="lvl-par">Par 7</span></button>
+          <button type="button" class="lvl-btn" data-level="9">10 · Back Door <span class="lvl-par">Par 6</span></button>
+        </div>
+        <div class="tier-group" role="group" aria-label="Hard levels">
+          <span class="tier-label">Hard</span>
+          <button type="button" class="lvl-btn" data-level="10">11 · Blind Spot <span class="lvl-par">Par 6</span></button>
+          <button type="button" class="lvl-btn" data-level="11">12 · Around the Corner <span class="lvl-par">Par 7</span></button>
+          <button type="button" class="lvl-btn" data-level="12">13 · The Shaft <span class="lvl-par">Par 9</span></button>
+          <button type="button" class="lvl-btn" data-level="13">14 · No Floor <span class="lvl-par">Par 10</span></button>
+          <button type="button" class="lvl-btn" data-level="14">15 · Event Horizon <span class="lvl-par">Par 10</span></button>
+        </div>
       </nav>
 
       <div class="layout">
@@ -393,7 +432,8 @@
             <p class="keys" style="margin: 12px 0 0;">
               Keys: <kbd>Q</kbd>/<kbd>E</kbd> spin · <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> or
               <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> tip · <kbd>R</kbd> reset · <kbd>U</kbd> undo ·
-              <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> switch level.
+              <kbd>1</kbd>–<kbd>9</kbd><kbd>0</kbd> switch to levels 1–10 ·
+              <kbd>[</kbd><kbd>]</kbd> previous/next level.
               The tip arrows and keys pull the cube in that direction, exactly
               like swiping or dragging on the cube with a finger or mouse —
               press <kbd>→</kbd>, swipe right, or drag right and the front face
@@ -425,9 +465,16 @@
 
       var N = 4;
 
-      /* Every level's par is the true minimum, proven by a BFS solver
-         run over this exact physics (marble position x 24 orientations,
-         initial drop included). Hints follow the solver's shortest line,
+      /* Fifteen levels in three difficulty tiers (Easy / Medium / Hard,
+         five each), ordered as a gradual staircase: difficulty scores
+         (tools/difficulty.py) climb from 36.5 to 72.2 in steps of about
+         +2 to +3.5. The three original levels anchor the campaign
+         (First Tilt, False Floor, Around the Corner); the other twelve
+         were generated and selected against target scores by
+         tools/generate_levels.py. Every level's par is the true minimum,
+         proven by a BFS solver run over this exact physics (marble
+         position x 24 orientations, initial drop included). Hints
+         follow the solver's shortest line,
          written in the unified pull-the-cube input language: the Tip
          arrows below are the tip-pad buttons / arrow keys / swipe
          direction, not internal rotation names. */
@@ -435,6 +482,7 @@
         {
           name: "First Tilt",
           tag: "a marble in a glass cube",
+          tier: "Easy",
           par: 3,
           start: [0, 3, 0],
           goal: [3, 0, 3],
@@ -442,42 +490,205 @@
             [1, 2, 1], [2, 1, 2], [0, 2, 3], [1, 3, 2],
             [2, 3, 1], [3, 2, 3], [3, 0, 0], [0, 0, 3]
           ],
-          hint: "A clean line through this level: let the marble drop, <b>Spin ⟳</b> so it " +
-            "rolls along the floor, <b>Tip ▼</b> so the depth corridor becomes a " +
-            "downhill run, then <b>Tip ▲</b> to drop it onto the goal."
+          hint: "A clean line through this level: let the marble drop, <b>Spin ⟳</b> so it rolls along the floor, " +
+            "<b>Tip ▼</b> so the depth corridor becomes a downhill run, then <b>Tip ▲</b> to drop it onto the goal."
+        },
+        {
+          name: "Sideways Rain",
+          tag: "gravity, but make it sideways",
+          tier: "Easy",
+          par: 4,
+          start: [0, 1, 0],
+          goal: [2, 1, 1],
+          walls: [
+            [1, 1, 0], [1, 3, 2], [2, 3, 1], [3, 1, 2],
+            [3, 1, 3], [3, 2, 0]
+          ],
+          hint: "Rain falls sideways here — spin the cube and let the wall become the floor. " +
+            "The line: <b>Spin ⟳</b>, <b>Spin ⟳</b>, <b>Spin ⟳</b>, <b>Tip ▼</b>."
+        },
+        {
+          name: "Lane Change",
+          tag: "depth is a place, not a picture",
+          tier: "Easy",
+          par: 2,
+          start: [2, 0, 3],
+          goal: [2, 1, 0],
+          walls: [
+            [0, 1, 1], [0, 1, 2], [1, 1, 1], [1, 3, 3],
+            [2, 2, 3], [2, 3, 3]
+          ],
+          hint: "Trust the highlighted lane, not the picture: only blocks in your slice can catch you. " +
+            "The line: <b>Tip ▲</b>, <b>Tip ▲</b>."
+        },
+        {
+          name: "Glass Staircase",
+          tag: "every floor is a wall in waiting",
+          tier: "Easy",
+          par: 5,
+          start: [3, 3, 1],
+          goal: [1, 0, 2],
+          walls: [
+            [0, 1, 2], [0, 3, 0], [0, 3, 1], [1, 3, 3],
+            [2, 2, 1], [3, 2, 3]
+          ],
+          hint: "Each landing is a wall waiting for its turn — tip the cube and climb the staircase. " +
+            "The line: <b>Spin ⟳</b>, <b>Spin ⟳</b>, <b>Spin ⟳</b>, <b>Spin ⟳</b>, <b>Tip ▼</b>."
+        },
+        {
+          name: "The Long Way Down",
+          tag: "down is a direction you choose",
+          tier: "Easy",
+          par: 4,
+          start: [2, 0, 0],
+          goal: [2, 2, 3],
+          walls: [
+            [0, 2, 1], [0, 2, 3], [1, 3, 1], [2, 0, 1],
+            [2, 1, 1], [3, 0, 1], [3, 2, 1], [3, 2, 3],
+            [3, 3, 2]
+          ],
+          hint: "Down is whichever face you put at the bottom. Choose it twice and the goal comes to you. " +
+            "The line: <b>Tip ▼</b>, <b>Tip ▼</b>, <b>Tip ▲</b>, <b>Tip ▲</b>."
+        },
+        {
+          name: "Pocket Change",
+          tag: "small cube, loose change",
+          tier: "Medium",
+          par: 4,
+          start: [0, 1, 2],
+          goal: [3, 1, 1],
+          walls: [
+            [0, 3, 2], [2, 3, 0], [3, 0, 2], [3, 2, 3],
+            [3, 3, 2]
+          ],
+          hint: "The goal rattles around the pocket — roll past it once to learn where it hides. " +
+            "The line: <b>Tip ▼</b>, <b>Spin ⟳</b>, <b>Tip ▼</b>, <b>Spin ⟳</b>."
+        },
+        {
+          name: "Wrong Lane",
+          tag: "that ledge belongs to someone else",
+          tier: "Medium",
+          par: 6,
+          start: [0, 1, 1],
+          goal: [2, 1, 1],
+          walls: [
+            [0, 1, 2], [0, 1, 3], [0, 3, 3], [1, 1, 0],
+            [3, 2, 3]
+          ],
+          hint: "That inviting ledge is in another lane. Fall past it on purpose. " +
+            "The line: <b>Spin ⟳</b>, <b>Tip ▼</b>, <b>Spin ⟳</b>, <b>Spin ⟳</b>, <b>Tip ▼</b>, <b>Tip ▼</b>."
         },
         {
           name: "False Floor",
           tag: "that platform is not in your lane",
+          tier: "Medium",
           par: 5,
           start: [1, 3, 1],
           goal: [0, 3, 3],
           walls: [
-            [1, 2, 2], [3, 0, 3], [0, 2, 3],
-            [1, 3, 3], [0, 2, 1], [0, 3, 1]
+            [1, 2, 2], [3, 0, 3], [0, 2, 3], [1, 3, 3],
+            [0, 2, 1], [0, 3, 1]
           ],
-          hint: "Watch the opening drop: the block that looks like a platform under the " +
-            "marble sits in the <b>front lane</b>, so the marble falls straight past it. " +
-            "The line: <b>Spin ⟳</b> to roll along the floor, <b>Tip ▼</b> to run down the " +
-            "depth corridor, <b>Tip ▼</b> again to run along the new lane, <b>Spin ⟳</b> to " +
-            "climb the side column, then <b>Tip ▲</b> to drop through the shaft onto the goal."
+          hint: "Watch the opening drop: the block that looks like a platform under the marble sits in the <b>front lane</b>, so the marble falls straight past it. " +
+            "The line: <b>Spin ⟳</b> to roll along the floor, <b>Tip ▼</b> to run down the depth corridor, <b>Tip ▼</b> again to run along the new lane, <b>Spin ⟳</b> to climb the side column, then <b>Tip ▲</b> to drop through the shaft onto the goal."
+        },
+        {
+          name: "Ceiling Fan",
+          tag: "spin first, fall later",
+          tier: "Medium",
+          par: 7,
+          start: [0, 2, 0],
+          goal: [0, 3, 1],
+          walls: [
+            [0, 1, 2], [0, 3, 0], [0, 3, 3], [1, 0, 0],
+            [1, 3, 3], [3, 0, 2], [3, 0, 3]
+          ],
+          hint: "Spin before you fall: the ceiling makes a better floor than the floor does. " +
+            "The line: <b>Spin ⟳</b>, <b>Spin ⟳</b>, <b>Spin ⟲</b>, <b>Spin ⟲</b>, <b>Tip ▼</b>, <b>Spin ⟲</b>, <b>Tip ▼</b>."
+        },
+        {
+          name: "Back Door",
+          tag: "the entrance is behind you",
+          tier: "Medium",
+          par: 6,
+          start: [2, 1, 0],
+          goal: [2, 2, 2],
+          walls: [
+            [0, 0, 2], [0, 1, 2], [2, 0, 1], [2, 2, 0],
+            [3, 2, 1]
+          ],
+          hint: "There is no front entrance. Tip the cube until the back door is underneath you. " +
+            "The line: <b>Tip ▼</b>, <b>Tip ▼</b>, <b>Tip ▲</b>, <b>Tip ▲</b>, <b>Tip ▲</b>, <b>Tip ▲</b>."
+        },
+        {
+          name: "Blind Spot",
+          tag: "fall where the goal can't see you",
+          tier: "Hard",
+          par: 6,
+          start: [3, 0, 3],
+          goal: [1, 0, 1],
+          walls: [
+            [0, 0, 1], [0, 1, 3], [1, 0, 2], [2, 1, 3],
+            [2, 2, 0], [2, 3, 2], [3, 0, 1]
+          ],
+          hint: "The direct fall is a trap. Drop into the goal's blind spot and approach along depth. " +
+            "The line: <b>Tip ▲</b>, <b>Spin ⟲</b>, <b>Tip ▲</b>, <b>Spin ⟳</b>, <b>Spin ⟳</b>, <b>Tip ▼</b>."
         },
         {
           name: "Around the Corner",
           tag: "the goal hides in a walled pocket",
+          tier: "Hard",
           par: 7,
           start: [0, 3, 0],
           goal: [1, 1, 3],
           walls: [
-            [2, 1, 3], [1, 0, 3], [1, 2, 3],
-            [3, 3, 0], [0, 3, 1], [1, 0, 1]
+            [2, 1, 3], [1, 0, 3], [1, 2, 3], [3, 3, 0],
+            [0, 3, 1], [1, 0, 1]
           ],
-          hint: "The goal sits in a pocket walled on every side but one — the only way in " +
-            "is along the <b>depth corridor</b> behind it, so take the long way around: " +
-            "<b>Spin ⟳</b> along the bottom, <b>Tip ▼</b> down the depth corridor, " +
-            "<b>Spin ⟳</b> to climb the far column, <b>Spin ⟳</b> again across the top, " +
-            "<b>Tip ▼</b> along the top edge, <b>Spin ⟳</b> to drop down the near column, " +
-            "then <b>Tip ▼</b> through the corridor into the pocket."
+          hint: "The goal sits in a pocket walled on every side but one — the only way in is along the <b>depth corridor</b> behind it, so take the long way around: <b>Spin ⟳</b> along the bottom, <b>Tip ▼</b> down the depth " +
+            "corridor, <b>Spin ⟳</b> to climb the far column, <b>Spin ⟳</b> again across the top, <b>Tip ▼</b> along the top edge, <b>Spin ⟳</b> to drop down the near column, then <b>Tip ▼</b> through the corridor into the pocket."
+        },
+        {
+          name: "The Shaft",
+          tag: "one corridor, six directions",
+          tier: "Hard",
+          par: 9,
+          start: [3, 1, 0],
+          goal: [2, 1, 3],
+          walls: [
+            [0, 1, 2], [0, 2, 0], [1, 1, 2], [1, 2, 1],
+            [2, 0, 0], [2, 1, 0], [3, 1, 3]
+          ],
+          hint: "One corridor, six directions: the shaft only points at the goal after the right tips. " +
+            "The line: <b>Tip ▼</b>, <b>Spin ⟲</b>, <b>Spin ⟲</b>, <b>Tip ▼</b>, <b>Tip ▼</b>, <b>Spin ⟲</b>, <b>Spin ⟳</b>, <b>Spin ⟳</b>, <b>Spin ⟲</b>."
+        },
+        {
+          name: "No Floor",
+          tag: "every landing is temporary",
+          tier: "Hard",
+          par: 10,
+          start: [1, 1, 3],
+          goal: [2, 1, 1],
+          walls: [
+            [0, 0, 3], [0, 1, 2], [0, 3, 0], [0, 3, 3],
+            [2, 3, 3]
+          ],
+          hint: "No landing here is permanent. Plan two falls ahead, not one. " +
+            "The line: <b>Tip ▲</b>, <b>Spin ⟲</b>, <b>Tip ▲</b>, <b>Spin ⟲</b>, <b>Spin ⟲</b>, <b>Tip ▲</b>, <b>Spin ⟲</b>, <b>Spin ⟲</b>, <b>Spin ⟲</b>, <b>Spin ⟲</b>."
+        },
+        {
+          name: "Event Horizon",
+          tag: "the goal pulls, the cube lies",
+          tier: "Hard",
+          par: 10,
+          start: [2, 2, 3],
+          goal: [2, 1, 2],
+          walls: [
+            [0, 0, 1], [0, 2, 0], [1, 0, 1], [1, 1, 0],
+            [1, 3, 0], [2, 0, 2], [3, 1, 2]
+          ],
+          hint: "Everything that looks like progress is the cube lying. Move away to get closer. " +
+            "The line: <b>Spin ⟲</b>, <b>Tip ▲</b>, <b>Tip ▲</b>, <b>Spin ⟲</b>, <b>Tip ▼</b>, <b>Tip ▼</b>, <b>Spin ⟳</b>, <b>Tip ▲</b>, <b>Tip ▲</b>, <b>Tip ▲</b>."
         }
       ];
 
@@ -737,7 +948,8 @@
         LEVEL = LEVELS[i];
         buildWallset();
         document.getElementById("levelTag").textContent =
-          "Level " + (i + 1) + " · “" + LEVEL.name + "” — " + LEVEL.tag;
+          "Level " + (i + 1) + " of " + LEVELS.length + " · " + LEVEL.tier +
+          " · “" + LEVEL.name + "” — " + LEVEL.tag;
         document.getElementById("parVal").textContent = LEVEL.par;
         hintBarEl.innerHTML = LEVEL.hint;
         hintBarEl.classList.remove("show");
@@ -1099,7 +1311,10 @@
         else if (k === "arrowright" || k === "d") { doMove("tip_left"); e.preventDefault(); }
         else if (k === "r") reset();
         else if (k === "u" || k === "z") undo();
-        else if (k === "1" || k === "2" || k === "3") setLevel(Number(k) - 1);
+        else if (k >= "1" && k <= "9") setLevel(Number(k) - 1);
+        else if (k === "0") setLevel(9);
+        else if (k === "[") setLevel(levelIndex - 1);
+        else if (k === "]") setLevel(levelIndex + 1);
       });
 
       /* Gestures on the cube:
