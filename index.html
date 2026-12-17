@@ -1859,8 +1859,9 @@
 
       /* Goal capture: the pass-through win rule is unchanged (the
          slide path already ends in the goal cell), but the marble
-         now visibly settles into the goal cup — sink + shrink with
-         a glow flare — before the win banner/confetti. With motion
+         now visibly settles into the goal cup — a brief sink that
+         returns to the exact goal centre, shrink, and a glow flare —
+         before the win banner/confetti. With motion
          effects off (incl. reduced-motion defaults) it is instant;
          the flare still plays if visual effects are on. */
       function captureGoal(gen, cells) {
@@ -2566,30 +2567,33 @@
             } else squash = null;
           }
         }
-        /* Goal capture: sink into the cup — shrink toward a nested
-           rest size with a small overshoot dip, offset slightly
-           down-screen. Stays nested while the win card is up. */
+        /* Goal capture: shrink toward a nested rest size with a
+           small overshoot dip and a brief sink that returns to
+           zero, so the marble finishes exactly at the goal centre
+           (pr.x, pr.y) and stays centred while the win card is up.
+           The capture shrink is centred, unlike the landing squash
+           below, whose bottom stays planted. */
         var sinkOff = 0;
-        if (settings.motion && (captureAnim || won)) {
-          var settle = 1;
+        var captureCentred = settings.motion && (captureAnim || won);
+        if (captureCentred) {
           if (captureAnim) {
             var capT = Math.min(1, ((now || performance.now()) - captureAnim.t0) / captureAnim.dur);
-            settle = easeOut(capT);
+            var settle = easeOut(capT);
             /* dip below rest size mid-settle, then recover into it */
             var dip = Math.sin(capT * Math.PI) * 0.07;
             scaleX *= 1 - 0.14 * settle - dip;
             scaleY *= 1 - 0.14 * settle - dip;
+            sinkOff = cell * 0.07 * Math.sin(capT * Math.PI);
           } else {
             scaleX *= 0.86;
             scaleY *= 0.86;
           }
-          sinkOff = cell * 0.07 * settle;
         }
         var rx = r * scaleX, ry = r * scaleY;
-        var cyOff = r - ry + sinkOff; /* keep the bottom planted while squashing */
+        var cyOff = captureCentred ? sinkOff : r - ry;
         var grad = ctx.createRadialGradient(
-          pr.x - r * 0.38, pr.y - r * 0.42, r * 0.12,
-          pr.x, pr.y, r * 1.05
+          pr.x - r * 0.38, pr.y + cyOff - r * 0.42, r * 0.12,
+          pr.x, pr.y + cyOff, r * 1.05
         );
         grad.addColorStop(0, "#ffe9c9");
         grad.addColorStop(0.35, "#f5a83d");
