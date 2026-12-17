@@ -283,120 +283,6 @@
       }
       button[hidden] { display: none; }
 
-      /* Fullscreen is scoped to the game stage only (.stage-card),
-         never the page: header, level selector, controls card and
-         how-it-works stay behind in the windowed page. A compact
-         control bar inside the stage (spin / undo / reset / hint /
-         exit) is revealed only in fullscreen so play never needs
-         the page controls; swipe and two-finger twist work on the
-         canvas as usual. The .is-fullscreen class is synced from
-         fullscreenchange in JS (works for the webkit prefixed API
-         too, where :fullscreen selectors may not). */
-      .fs-controls { display: none; }
-      .stage-card:fullscreen, .stage-card:-webkit-full-screen {
-        background-color: var(--bg);
-      }
-      /* The body's fixed-attachment gradient stack sits behind the
-         fullscreen element; drop it during fullscreen so entry does
-         not repaint it at full-screen size. */
-      body:has(.stage-card.is-fullscreen) {
-        background-image: none;
-        background-attachment: scroll;
-      }
-      .stage-card.is-fullscreen {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        height: 100%;
-        max-width: none;
-        flex: none;
-        margin: 0;
-        border: 0;
-        border-radius: 0;
-        box-shadow: none;
-        overflow: hidden;
-        overscroll-behavior: contain;
-        /* Solid background only: repainting layered repeating
-           gradients at full-screen size is needless GPU work on
-           phones (and a plausible contributor to fullscreen
-           crashes). vh, not dvh, for the same reason: dvh shifts
-           as mobile chrome animates, feeding refit loops. */
-        background-color: var(--bg);
-        background-image: none;
-        padding:
-          max(10px, env(safe-area-inset-top, 0px))
-          max(10px, env(safe-area-inset-right, 0px))
-          max(10px, env(safe-area-inset-bottom, 0px))
-          max(10px, env(safe-area-inset-left, 0px));
-      }
-      .stage-card.is-fullscreen .stage-box {
-        /* Largest square that leaves room for the control bar:
-           canvas keeps its 1:1 aspect, centered, maximized. */
-        width: min(100%, calc(100vh - 88px
-          - env(safe-area-inset-top, 0px)
-          - env(safe-area-inset-bottom, 0px)));
-        flex: none;
-      }
-      /* Hint floats above the control bar instead of resizing the
-         stage (a resize would force a canvas refit mid-play). */
-      .stage-card.is-fullscreen .hint-bar {
-        position: absolute;
-        left: 50%;
-        transform: translateX(-50%);
-        bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-        width: min(620px, calc(100% - 24px));
-        max-height: 40%;
-        overflow-y: auto;
-        margin: 0;
-        z-index: 5;
-      }
-      .stage-card.is-fullscreen .fs-controls {
-        display: flex;
-        gap: 8px;
-        width: min(680px, 100%);
-        margin-top: 10px;
-        flex: none;
-      }
-      .fs-controls button {
-        flex: 1;
-        min-height: 48px;
-        padding: 8px 6px;
-        white-space: nowrap;
-      }
-      .fs-controls button[data-fs-action="exit"] { flex: 0 0 54px; }
-      /* "Hide hint" is longer than the other bar labels. */
-      .fs-controls button[data-fs-action="hint"] {
-        flex: 1.25;
-        white-space: normal;
-        line-height: 1.15;
-      }
-      /* Backdrop blur over a full-screen canvas is expensive on
-         mobile GPUs. */
-      .stage-card.is-fullscreen .win-banner {
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-      }
-      @media (max-width: 430px) {
-        .stage-card.is-fullscreen .fs-controls { gap: 6px; }
-        .fs-controls button { font-size: 0.88rem; padding: 8px 3px; }
-        .fs-controls button[data-fs-action="exit"] { flex-basis: 46px; }
-      }
-      @media (max-height: 560px) {
-        .stage-card.is-fullscreen .stage-box {
-          width: min(100%, calc(100vh - 76px
-            - env(safe-area-inset-top, 0px)
-            - env(safe-area-inset-bottom, 0px)));
-        }
-        .stage-card.is-fullscreen .fs-controls { margin-top: 6px; }
-        .fs-controls button { min-height: 44px; }
-        .stage-card.is-fullscreen .hint-bar {
-          bottom: calc(62px + env(safe-area-inset-bottom, 0px));
-        }
-      }
-
       /* ---------- Settings ---------- */
       .settings-wrap { position: relative; }
       @keyframes panel-in {
@@ -823,9 +709,6 @@
         font-size: 0.9rem;
         white-space: nowrap;
       }
-      .stage-card.is-fullscreen .hint-bar { font-size: 0.92rem; }
-      .stage-card.is-fullscreen .hint-actions { margin-top: 8px; }
-      .stage-card.is-fullscreen .hint-actions button { min-height: 44px; }
 
       .keys {
         margin: 10px 0 0;
@@ -877,7 +760,6 @@
         .stat { padding: 4px 10px; font-size: 0.8rem; gap: 5px; }
         .stat .stat-label { font-size: 0.6rem; }
         button.sound-toggle { padding: 4px 10px; font-size: 0.8rem; }
-        .fs-label { display: none; }
         .level-picker { gap: 2px; padding: 7px 9px; border-radius: 16px; }
         .tier-group { flex-wrap: nowrap; gap: 6px; padding: 3px 0; }
         .tier-label {
@@ -938,9 +820,8 @@
       /* ============================================================
          Game-first layout (overrides the panel page above): the
          level fills the viewport; HUD + bottom control bar float
-         over it; every panel lives in the menu drawer. Fullscreen
-         is the same stage, so HUD/bar/drawer come along and the
-         crash hardening (caps, debounced refit, solid bg) holds.
+         over it; every panel lives in the menu drawer. The game
+         already fills the page, so no separate display mode is needed.
          ============================================================ */
       html, body { height: 100%; }
       body { overflow: hidden; padding-bottom: 0; }
@@ -1089,15 +970,6 @@
         position: static; width: auto; box-shadow: none; animation: none;
         border: 1.5px solid var(--panel-edge); border-radius: 16px;
       }
-      /* Fullscreen = same stage: HUD and control bar stay, cube
-         takes what is left. Solid bg / vh sizing from the crash
-         hardening above still apply via .is-fullscreen. */
-      .stage-card.is-fullscreen { justify-content: flex-start; padding: 0; }
-      .stage-card.is-fullscreen .stage-box {
-        width: min(100vw - 12px, calc(100vh - 196px), 900px);
-      }
-      .stage-card.is-fullscreen .hint-bar { bottom: 118px; }
-      .fs-controls { display: none !important; }
       @media (max-width: 640px) {
         .hud .stat .stat-label { display: none; }
         .hud .level-tag { font-size: 0.95rem; }
@@ -1110,14 +982,6 @@
         .tip-group button { width: 44px; padding: 7px 0; }
         .hint-bar { bottom: 126px; }
       }
-      .fs-swipe-hint {
-        display: none; position: absolute; right: 8px; bottom: 8px; z-index: 3;
-        pointer-events: none; font-family: var(--font-serif); font-style: italic;
-        font-size: 0.8rem; color: var(--ink-dim);
-        background: var(--btn); border: 1.5px solid var(--btn-edge);
-        border-radius: 999px; padding: 3px 10px; opacity: 0.92;
-      }
-      .stage-card.is-fullscreen .fs-swipe-hint { display: block; }
       .lvl-progress {
         margin-left: 2px; font-size: 0.78rem; font-weight: 800;
         color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums;
@@ -1133,8 +997,8 @@
   </head>
   <body>
     <!-- Game-first layout: the level is the only thing on screen.
-         A minimal floating HUD (level, moves/challenge, menu,
-         fullscreen) and a bottom control bar frame the cube;
+         A minimal floating HUD (level, moves/challenge, menu)
+         and a bottom control bar frame the cube;
          everything else — level selector, how-it-works, controls
          help, settings — lives in the slide-over menu drawer. -->
     <div class="wrap" id="appWrap">
@@ -1146,12 +1010,10 @@
             <span class="stat"><span class="stat-label">Moves</span><b id="moves">0</b></span>
             <span class="stat" id="challengeStat"><span class="stat-label">Challenge</span>beat in <b id="parVal">3 turns</b></span>
           </span>
-          <button class="hud-btn" id="fullscreenBtn" type="button" aria-label="Enter full screen" aria-pressed="false" title="Full screen (F)"><span id="fullscreenIcon" aria-hidden="true">⛶</span></button>
         </div>
 
         <div class="stage-box">
           <canvas id="game" width="600" height="600" aria-label="Marble maze cube. Swipe or drag on the cube to tip it, twist with two fingers to spin it, or use the Spin and Tip buttons below."></canvas>
-          <div class="fs-swipe-hint" aria-hidden="true">Swipe to tip · two-finger twist to spin</div>
           <div class="intro-line" id="introLine" hidden>
             <span>Roll the marble into the green goal — swipe to tip, Spin swings gravity.</span>
             <button type="button" id="introDismiss" aria-label="Dismiss introduction">✕</button>
@@ -1257,7 +1119,7 @@
             Keys: <kbd>Q</kbd>/<kbd>E</kbd> spin · <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> or
             <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> tip · <kbd>R</kbd> reset · <kbd>U</kbd> undo ·
             <kbd>1</kbd>–<kbd>9</kbd><kbd>0</kbd> levels 1–10 ·
-            <kbd>[</kbd><kbd>]</kbd> prev/next level · <kbd>F</kbd> full screen.
+            <kbd>[</kbd><kbd>]</kbd> prev/next level.
             Arrows, keys, swipe and drag all pull the cube the same way:
             go right and the front face follows right.
           </p>
@@ -2088,14 +1950,11 @@
             text stored in LEVEL.hint.
          Hide (the Hint button again, or Hide in the bar) resets to
          closed with no steps revealed. The action buttons live
-         inside the hint bar, which sits in the stage, so they work
-         windowed and in the fullscreen bar alike. One shared state
-         drives both Hint buttons so their labels always agree. */
+         inside the hint bar, which sits in the stage. */
       var hintOpen = false;
       var hintSteps = 0; /* moves of the solution revealed so far */
       var hintBarEl = document.getElementById("hintBar");
       var hintBtnEl = document.getElementById("hintBtn");
-      var fsHintBtnEl = null; /* one Hint button in the bottom bar now */
       function hintMoves() {
         /* Solver moves named in the hint text, in order; skips
            bolded prose like "front lane" / "depth corridor".
@@ -2147,12 +2006,9 @@
           hintBarEl.innerHTML = html;
         }
         hintBarEl.classList.toggle("show", hintOpen);
-        [hintBtnEl, fsHintBtnEl].forEach(function (btn) {
-          if (!btn) return;
-          btn.textContent = hintOpen ? "Hide hint" : "Hint";
-          btn.classList.toggle("flash", hintOpen);
-          btn.setAttribute("aria-expanded", hintOpen ? "true" : "false");
-        });
+        hintBtnEl.textContent = hintOpen ? "Hide hint" : "Hint";
+        hintBtnEl.classList.toggle("flash", hintOpen);
+        hintBtnEl.setAttribute("aria-expanded", hintOpen ? "true" : "false");
       }
       function resetHint() {
         hintOpen = false;
@@ -2301,7 +2157,7 @@
       var ctx = canvas.getContext("2d");
 
       /* Mobile-crash guard: phones report DPR 2.6-3.5, so an uncapped
-         680px fullscreen stage allocated a 2040-2380px square backing
+         680px stage allocated a 2040-2380px square backing
          store (16-22 MiB per buffer) that the always-on render loop
          redrew every frame with large shadow blurs. Cap the effective
          DPR at 2 and the backing store at 1280px: still crisp on a
@@ -2313,7 +2169,7 @@
         var scale = Math.min(MAX_CANVAS_DPR, Math.max(1, dpr || 1));
         var backing = Math.min(MAX_CANVAS_BACKING, Math.round(size * scale));
         /* Snap to 16px steps so 1-2px layout jitter during mobile
-           chrome/fullscreen transitions cannot force reallocations. */
+           chrome transitions cannot force reallocations. */
         backing = Math.round(backing / 16) * 16;
         return Math.max(200, Math.min(MAX_CANVAS_BACKING, backing));
       }
@@ -2321,7 +2177,7 @@
         if (!canvas || !ctx) return;
         var rect = canvas.getBoundingClientRect();
         var cssSize = Math.min(rect.width, rect.height || rect.width);
-        /* Transient zero/tiny sizes occur mid-fullscreen-transition on
+        /* Transient zero/tiny sizes occur mid-resize on
            some Android browsers; keep the current backing store rather
            than reallocating down and straight back up. */
         if (!isFinite(cssSize) || cssSize < 50) return;
@@ -2337,8 +2193,8 @@
           canvas.height = backing;
         } catch (err) { /* keep the old bitmap; never crash on resize */ }
       }
-      /* Single coalesced refit path: resize, orientationchange and
-         fullscreenchange all funnel here. The trailing debounce lets
+      /* Single coalesced refit path: resize and orientationchange
+         funnel here. The trailing debounce lets
          mobile chrome finish animating so we refit once at the final
          size instead of reallocating at every intermediate size. The
          render loop keeps drawing the old bitmap (briefly scaled by
@@ -2817,8 +2673,7 @@
 
       /* ---------------- Menu drawer ----------------
          Every panel (levels, how-it-works, controls help, settings)
-         lives here, hidden until the ☰ button asks for it. The
-         drawer is inside the stage, so it also works in fullscreen. */
+         lives here, hidden until the ☰ button asks for it. */
       var menuBtn = document.getElementById("menuBtn");
       var menuDrawer = document.getElementById("menuDrawer");
       var drawerBackdrop = document.getElementById("drawerBackdrop");
@@ -2921,99 +2776,6 @@
         startTutorial();
       });
 
-      /* ---------------- Fullscreen ----------------
-         Only the game stage (.stage-card) goes fullscreen — not the
-         page, header, selector or help. The stage carries its own
-         compact control bar (spin/undo/reset/hint/exit, revealed by
-         CSS only in fullscreen) plus the win banner and hint, so
-         play is self-contained; swipe/twist work on the canvas as
-         usual. Esc exits natively. */
-      var stageCardEl = document.getElementById("stageCard");
-      var fullscreenBtn = document.getElementById("fullscreenBtn");
-      var fullscreenIcon = document.getElementById("fullscreenIcon");
-      function fullscreenElement() {
-        return document.fullscreenElement || document.webkitFullscreenElement || null;
-      }
-      var fullscreenSupported = !!(
-        stageCardEl &&
-        (stageCardEl.requestFullscreen || stageCardEl.webkitRequestFullscreen) &&
-        document.fullscreenEnabled !== false &&
-        document.webkitFullscreenEnabled !== false
-      );
-      var fullscreenActive = null; /* last synced state; dedupes events */
-      var fullscreenTransition = false;
-      var fullscreenTransitionTimer = 0;
-      function endFullscreenTransition() {
-        fullscreenTransition = false;
-        if (fullscreenTransitionTimer) {
-          clearTimeout(fullscreenTransitionTimer);
-          fullscreenTransitionTimer = 0;
-        }
-      }
-      function syncFullscreenUI(force) {
-        var active = !!fullscreenElement();
-        var changed = active !== fullscreenActive;
-        fullscreenActive = active;
-        if (changed) endFullscreenTransition();
-        stageCardEl.classList.toggle("is-fullscreen", active);
-        fullscreenBtn.setAttribute("aria-pressed", active ? "true" : "false");
-        fullscreenBtn.setAttribute("aria-label", active ? "Exit full screen" : "Enter full screen");
-        fullscreenBtn.title = active ? "Exit full screen (Esc)" : "Full screen (F)";
-        fullscreenIcon.textContent = active ? "⤡" : "⛶";
-        /* Both fullscreenchange and webkitfullscreenchange can fire,
-           and resize events arrive alongside them; only a real state
-           change (or the initial sync) schedules the one coalesced,
-           debounced refit. The render loop redraws continuously, so
-           no extra immediate draw is needed. */
-        if (changed || force) scheduleFitCanvas();
-      }
-      function toggleFullscreen() {
-        /* Ignore taps/keys while a transition is in flight: stacking
-           request/exit calls mid-transition is a known way to wedge
-           or crash mobile fullscreen implementations. */
-        if (!fullscreenSupported || fullscreenTransition) return;
-        fullscreenTransition = true;
-        /* Safety release if neither a change event nor a promise
-           settlement ever arrives (older webkit-prefixed paths). */
-        fullscreenTransitionTimer = setTimeout(function () {
-          endFullscreenTransition();
-          syncFullscreenUI();
-        }, 1500);
-        try { uiClick(); } catch (err) { /* sound must not block this */ }
-        try {
-          var result;
-          if (fullscreenElement()) {
-            var exit = document.exitFullscreen || document.webkitExitFullscreen;
-            if (exit) result = exit.call(document);
-          } else {
-            var request = stageCardEl.requestFullscreen || stageCardEl.webkitRequestFullscreen;
-            result = request.call(stageCardEl);
-          }
-          if (result && typeof result.then === "function") {
-            result.then(function () {
-              endFullscreenTransition();
-              syncFullscreenUI();
-            }, function () {
-              /* Rejected (permissions, iframe policy, gesture rules):
-                 stay windowed, resync the UI, never crash. */
-              endFullscreenTransition();
-              syncFullscreenUI(true);
-            });
-          }
-        } catch (err) {
-          endFullscreenTransition();
-          syncFullscreenUI(true);
-        }
-      }
-      if (!fullscreenSupported) {
-        fullscreenBtn.hidden = true;
-      } else {
-        fullscreenBtn.addEventListener("click", toggleFullscreen);
-        document.addEventListener("fullscreenchange", function () { syncFullscreenUI(); });
-        document.addEventListener("webkitfullscreenchange", function () { syncFullscreenUI(); });
-        syncFullscreenUI(true);
-      }
-
       /* ---------------- Input ---------------- */
       function bind(id, move) {
         document.getElementById(id).addEventListener("click", function () { doMove(move); });
@@ -3073,7 +2835,6 @@
         else if (k === "0") setLevel(9);
         else if (k === "[") setLevel(levelIndex - 1);
         else if (k === "]") setLevel(levelIndex + 1);
-        else if (k === "f" && !e.metaKey && !e.ctrlKey && !e.altKey) toggleFullscreen();
       });
 
       /* Gestures on the cube:
