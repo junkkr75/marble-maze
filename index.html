@@ -833,8 +833,9 @@
         margin: 0; padding: 0; border: 0; border-radius: 0;
         box-shadow: none; background: transparent; overflow: hidden;
       }
+      .stage-card { --hud-h: 56px; --dock-h: 118px; --bar-h: 64px; }
       .hud {
-        flex: none; width: 100%; max-width: 860px;
+        flex: none; width: 100%; max-width: 920px; min-height: var(--hud-h);
         display: flex; align-items: center; gap: 8px;
         padding: max(8px, env(safe-area-inset-top, 0px)) 10px 4px;
         z-index: 6;
@@ -845,20 +846,32 @@
         display: inline-flex; align-items: center; justify-content: center;
       }
       .hud .level-tag {
+        flex: 1 1 auto;
         font-family: var(--font-serif); font-style: italic;
         font-size: 1.05rem; color: var(--ink); white-space: nowrap;
         overflow: hidden; text-overflow: ellipsis; min-width: 0;
       }
-      .hud-stats { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+      .progress-cue {
+        flex: none; white-space: nowrap;
+        font-family: var(--font-display); font-size: 0.78rem; font-weight: 800;
+        letter-spacing: 0.06em; font-variant-numeric: tabular-nums;
+        color: var(--accent); background: var(--panel);
+        border: 1.5px solid var(--panel-edge); border-radius: 999px;
+        padding: 5px 10px; box-shadow: var(--shadow-sm);
+      }
+      .hud-stats { flex: none; margin-left: auto; display: flex; gap: 6px; align-items: center; }
       .hud .stat { padding: 4px 10px; font-size: 0.82rem; gap: 5px; }
       .hud .stat .stat-label { font-size: 0.58rem; }
       .stage-box {
         flex: none; margin: auto 0;
-        width: min(100vw - 12px, calc(100vh - 196px), 760px);
-        width: min(100vw - 12px, calc(100dvh - 196px), 760px);
+        width: min(100vw - 12px,
+          calc(100vh - var(--hud-h) - var(--dock-h) - var(--bar-h)), 920px);
+        width: min(100vw - 12px,
+          calc(100dvh - var(--hud-h) - var(--dock-h) - var(--bar-h)), 920px);
       }
       .control-bar {
-        flex: none; width: 100%; max-width: 760px; z-index: 6;
+        flex: none; width: 100%; max-width: 920px; z-index: 6;
+        min-height: var(--bar-h); align-content: center;
         display: flex; flex-wrap: wrap; justify-content: center;
         gap: 6px 14px;
         padding: 6px 10px max(10px, env(safe-area-inset-bottom, 0px));
@@ -874,7 +887,7 @@
         0%, 100% { box-shadow: 0 0 0 0 rgba(20, 112, 122, 0.55); }
         50% { box-shadow: 0 0 0 9px rgba(20, 112, 122, 0); }
       }
-      .control-bar button.guide-pulse {
+      .control-bar button.guide-pulse, .tutorial-card button.guide-pulse {
         background: var(--accent); border-color: var(--accent-edge);
         border-bottom-color: var(--accent-edge); color: var(--accent-ink);
         animation: guide-pulse 1.15s ease-in-out infinite;
@@ -882,16 +895,25 @@
       @media (prefers-reduced-motion: reduce) {
         .control-bar button.guide-pulse { animation: none; outline: 3px solid var(--accent); }
       }
-      /* Hint overlays the stage bottom, above the control bar. */
-      .hint-bar {
+      /* Card dock: a reserved slot below the board. Tutorial, intro
+         and hint cards live here — never covering the board, marble,
+         goal or Spin/controls, and the reserved height means cards
+         appearing or leaving shift nothing. */
+      .card-dock {
+        flex: none; position: relative;
+        width: 100%; max-width: 920px; height: var(--dock-h);
+      }
+      .card-dock .hint-bar {
         position: absolute; left: 50%; transform: translateX(-50%);
-        bottom: 118px; width: min(620px, calc(100% - 20px));
-        max-height: 42%; overflow-y: auto; margin: 0; z-index: 7;
+        top: 4px; bottom: 4px; width: min(680px, calc(100% - 20px));
+        overflow-y: auto; margin: 0; z-index: 8;
         box-shadow: var(--shadow);
       }
       .intro-line, .tutorial-card {
-        position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-        width: min(560px, calc(100% - 20px)); z-index: 7;
+        position: absolute; top: 4px; bottom: 4px;
+        left: 50%; transform: translateX(-50%);
+        width: min(680px, calc(100% - 20px)); z-index: 7;
+        overflow-y: auto;
         background: var(--panel); border: 1.5px solid var(--panel-edge);
         border-radius: 16px; box-shadow: var(--shadow);
         padding: 10px 14px; font-family: var(--font-serif);
@@ -912,6 +934,39 @@
       }
       .tutorial-dots i.on { background: var(--accent); }
       .tutorial-foot button { min-height: 44px; padding: 6px 14px; font-size: 0.9rem; }
+      /* During the tutorial only the prompted control matters:
+         Undo / Reset / Hint sit dimmed and disabled. */
+      .stage-card.tutorial-on #undoBtn,
+      .stage-card.tutorial-on #resetBtn,
+      .stage-card.tutorial-on #hintBtn { opacity: 0.35; }
+      /* Swipe-to-tip hint for tutorial skippers; fades for good
+         after the first tip. */
+      .swipe-hint {
+        position: absolute; left: 50%; bottom: 12px;
+        transform: translateX(-50%); z-index: 7; pointer-events: none;
+        white-space: nowrap; font-size: 0.9rem; font-weight: 700;
+        color: var(--ink); background: var(--panel);
+        border: 1.5px solid var(--panel-edge); border-radius: 999px;
+        padding: 7px 14px; box-shadow: var(--shadow);
+        opacity: 1; transition: opacity 0.6s ease;
+      }
+      .swipe-hint[hidden] { display: none; }
+      .swipe-hint.fade { opacity: 0; }
+      @media (prefers-reduced-motion: reduce) { .swipe-hint { transition: none; } }
+      /* Desktop framing: use the wide screen — bigger board, HUD,
+         dock and control bar capped to the stage width instead of
+         stretching edge to edge, no dead gap below the board. */
+      @media (min-width: 900px) {
+        .stage-card { --dock-h: 112px; }
+        .stage-box {
+          width: min(92vw,
+            calc(100vh - var(--hud-h) - var(--dock-h) - var(--bar-h)), 920px);
+          width: min(92vw,
+            calc(100dvh - var(--hud-h) - var(--dock-h) - var(--bar-h)), 920px);
+        }
+        .hud, .card-dock, .control-bar { width: min(920px, 94vw); }
+        .control-bar { justify-content: space-between; }
+      }
       /* Menu drawer: every panel, hidden until asked for. */
       .drawer-backdrop {
         position: absolute; inset: 0; z-index: 18;
@@ -971,16 +1026,21 @@
         border: 1.5px solid var(--panel-edge); border-radius: 16px;
       }
       @media (max-width: 640px) {
-        .hud .stat .stat-label { display: none; }
+        .stage-card { --dock-h: 128px; --bar-h: 116px; }
+        /* Keep the Moves label; only Challenge wording compacts. */
+        .hud #challengeStat .stat-label, .hud .challenge-words { display: none; }
+        .hud .stat { padding: 4px 8px; }
+        .progress-cue { padding: 4px 8px; font-size: 0.72rem; }
         .hud .level-tag { font-size: 0.95rem; }
         .stage-box {
-          width: min(100vw - 8px, calc(100vh - 208px));
-          width: min(100vw - 8px, calc(100dvh - 208px));
+          width: min(100vw - 8px,
+            calc(100vh - var(--hud-h) - var(--dock-h) - var(--bar-h)));
+          width: min(100vw - 8px,
+            calc(100dvh - var(--hud-h) - var(--dock-h) - var(--bar-h)));
         }
         .control-bar { gap: 6px 8px; padding-left: 6px; padding-right: 6px; }
         .control-bar button { padding: 7px 9px; font-size: 0.92rem; }
         .tip-group button { width: 44px; padding: 7px 0; }
-        .hint-bar { bottom: 126px; }
       }
       .lvl-progress {
         margin-left: 2px; font-size: 0.78rem; font-weight: 800;
@@ -989,9 +1049,9 @@
       .level-picker button.active .lvl-progress { color: var(--tier-ink); }
       .hint-from-start { margin: 0 0 8px; font-style: italic; color: var(--ink-dim); }
       @media (max-height: 560px) {
-        .stage-box { width: min(100vw - 12px, calc(100vh - 176px), 760px); }
+        .stage-card { --dock-h: 100px; --bar-h: 56px; }
         .control-bar button { min-height: 44px; }
-        .hint-bar { bottom: 104px; }
+        .tutorial-card, .intro-line { font-size: 0.92rem; padding: 7px 12px; }
       }
     </style>
   </head>
@@ -1005,26 +1065,17 @@
       <section class="stage-card" id="stageCard" aria-label="Game board">
         <div class="hud">
           <button class="hud-btn" id="menuBtn" type="button" aria-label="Open menu: levels, help and settings" aria-expanded="false" aria-controls="menuDrawer">☰</button>
-          <span class="level-tag tier-easy" id="levelTag">1 · First Tilt</span>
+          <span class="level-tag tier-easy" id="levelTag">First Tilt</span>
+          <span class="progress-cue" id="progressCue" aria-label="Level 1 of 15, 0 stars">1/15 · ★0</span>
           <span class="hud-stats">
             <span class="stat"><span class="stat-label">Moves</span><b id="moves">0</b></span>
-            <span class="stat" id="challengeStat"><span class="stat-label">Challenge</span>beat in <b id="parVal">3 turns</b></span>
+            <span class="stat" id="challengeStat"><span class="stat-label">Challenge</span><span class="challenge-words">beat in</span> <b id="parVal">3 turns</b></span>
           </span>
         </div>
 
         <div class="stage-box">
           <canvas id="game" width="600" height="600" aria-label="Marble maze cube. Swipe or drag on the cube to tip it, twist with two fingers to spin it, or use the Spin and Tip buttons below."></canvas>
-          <div class="intro-line" id="introLine" hidden>
-            <span>Roll the marble into the green goal — swipe to tip, Spin swings gravity.</span>
-            <button type="button" id="introDismiss" aria-label="Dismiss introduction">✕</button>
-          </div>
-          <div class="tutorial-card" id="tutorialCard" hidden role="status" aria-live="polite">
-            <p class="tutorial-text" id="tutorialText"></p>
-            <div class="tutorial-foot">
-              <span class="tutorial-dots" id="tutorialDots" aria-hidden="true"></span>
-              <button type="button" id="tutorialSkip">Skip tutorial</button>
-            </div>
-          </div>
+          <div class="swipe-hint" id="swipeHint" hidden aria-hidden="true">↔ Swipe on the cube to tip ↕</div>
           <div class="win-banner" id="winBanner">
             <div class="win-card">
               <h2 id="winTitle"><span class="win-diamond" aria-hidden="true">◆</span> Solved!</h2>
@@ -1038,12 +1089,28 @@
           </div>
         </div>
 
-        <div class="hint-bar" id="hintBar" role="status" aria-live="polite"></div>
+        <div class="card-dock">
+          <div class="intro-line" id="introLine" hidden>
+            <span>Roll the marble into the green goal — swipe to tip, Spin swings gravity.</span>
+            <button type="button" id="introDismiss" aria-label="Dismiss introduction">✕</button>
+          </div>
+          <div class="tutorial-card" id="tutorialCard" hidden role="status" aria-live="polite">
+            <p class="tutorial-text" id="tutorialText"></p>
+            <div class="tutorial-foot">
+              <span class="tutorial-dots" id="tutorialDots" aria-hidden="true"></span>
+              <span>
+                <button type="button" id="tutorialNext" hidden>Got it →</button>
+                <button type="button" id="tutorialSkip">Skip tutorial</button>
+              </span>
+            </div>
+          </div>
+          <div class="hint-bar" id="hintBar" role="status" aria-live="polite"></div>
+        </div>
 
         <nav class="control-bar" aria-label="Game controls">
           <span class="ctl-group" role="group" aria-label="Spin: same face, new gravity">
-            <button id="spinCcw" type="button" aria-label="Spin cube counterclockwise">⟲ Spin</button>
-            <button id="spinCw" type="button" aria-label="Spin cube clockwise">Spin ⟳</button>
+            <button id="spinCcw" type="button" aria-label="Spin cube counterclockwise">⟲ Spin left</button>
+            <button id="spinCw" type="button" aria-label="Spin cube clockwise">Spin right ⟳</button>
           </span>
           <span class="ctl-group tip-group" role="group" aria-label="Tip: bring a new face front">
             <span class="ctl-caption" aria-hidden="true">Tip</span>
@@ -1054,7 +1121,7 @@
           </span>
           <span class="ctl-group" role="group" aria-label="Undo, reset and hint">
             <button id="undoBtn" type="button">↩ Undo</button>
-            <button id="resetBtn" type="button">↺ Reset</button>
+            <button id="resetBtn" type="button">⌂ Reset</button>
             <button id="hintBtn" type="button" aria-controls="hintBar" aria-expanded="false">Hint</button>
           </span>
         </nav>
@@ -1110,8 +1177,8 @@
           <p class="how drawer-how-note">Each face of the cube has its own colour; after a tip,
             the bottom edge flashes the colour of the new floor — the face gravity
             pulls toward. Blocks in the marble's
-            highlighted lane are solid and saturated; pale, dashed blocks are in other
-            lanes and cannot stop it.</p>
+            highlighted lane are solid and saturated; faint, dashed ghost blocks are in
+            other lanes — the marble passes right through them.</p>
 
           <h2 class="drawer-h">Controls</h2>
           <p class="touch-hint drawer-touch">Swipe on the cube to tip · two-finger twist to spin</p>
@@ -1123,7 +1190,7 @@
             Arrows, keys, swipe and drag all pull the cube the same way:
             go right and the front face follows right.
           </p>
-          <button type="button" id="replayTutorial">↺ Replay tutorial</button>
+          <button type="button" id="replayTutorial">⌂ Replay tutorial</button>
 
           <h2 class="drawer-h">Settings</h2>
           <div class="settings-panel drawer-settings" id="settingsPanel" role="group" aria-label="Game feel settings">
@@ -1414,7 +1481,8 @@
 
       /* Guided tutorial: a separate one-wall board (not in LEVELS,
          so solver/tools/pars are untouched) teaching spin, tip and
-         the depth-lane rule in three guided moves:
+         the depth-lane rule in three guided moves plus a
+         pass-through beat (the move-less step):
          Spin ⟳ rolls along the floor until the wall stops it,
          Tip ▼ turns depth into the downhill run into the goal's
          lane, Tip ▲ rolls along that lane into the goal. */
@@ -1428,12 +1496,16 @@
         { move: "spin_cw", btn: "spinCw",
           text: "<b>Goal:</b> roll the marble into the green ring. " +
             "<b>Spin</b> swings gravity sideways — tap <b>Spin ⟳</b>." },
+        { move: null, btn: "tutorialNext",
+          text: "That <b>solid</b> block stopped you — it's in your lane. " +
+            "The <b>faint dashed ghosts</b> are in other lanes: " +
+            "you pass right through them." },
         { move: "tip_up", btn: "tipDown",
           text: "<b>Tip</b> brings a new face to the front, so depth " +
             "becomes the downhill run. Tap <b>Tip ▼</b> (or swipe down)." },
         { move: "tip_down", btn: "tipUp",
-          text: "Now you share the goal's <b>depth lane</b> — only blocks " +
-            "in your lane can stop you, and touching green wins. " +
+          text: "Now you share the goal's <b>depth lane</b> — solid blocks " +
+            "can stop you, ghosts can't, and touching green wins. " +
             "Tap <b>Tip ▲</b> to roll in." }
       ];
       var tutorialActive = false;
@@ -1454,7 +1526,28 @@
       function saveProgress() {
         storageSet("marble-maze-progress", JSON.stringify(progress));
       }
+      function totalStars() {
+        var n = 0;
+        Object.keys(progress.levels).forEach(function (k) {
+          if (progress.levels[k] && progress.levels[k].star) n++;
+        });
+        return n;
+      }
+      function renderProgressCue() {
+        var cue = document.getElementById("progressCue");
+        if (!cue) return;
+        var stars = totalStars();
+        if (tutorialActive || levelIndex < 0) {
+          cue.textContent = "★" + stars;
+          cue.setAttribute("aria-label", stars + " stars earned");
+        } else {
+          cue.textContent = (levelIndex + 1) + "/" + LEVELS.length + " · ★" + stars;
+          cue.setAttribute("aria-label", "Level " + (levelIndex + 1) +
+            " of " + LEVELS.length + ", " + stars + " stars earned");
+        }
+      }
       function renderProgress() {
+        renderProgressCue();
         document.querySelectorAll(".lvl-btn").forEach(function (btn) {
           var rec = progress.levels[btn.getAttribute("data-level")];
           var mark = btn.querySelector(".lvl-progress");
@@ -1790,7 +1883,7 @@
         if (won) return;
         if (tutorialActive) {
           var step = TUTORIAL_STEPS[tutorialStep];
-          if (!step || name !== step.move) {
+          if (!step || !step.move || name !== step.move) {
             /* Guided: only the prompted move counts. Nudge the card. */
             var card = document.getElementById("tutorialCard");
             if (card) {
@@ -1803,6 +1896,7 @@
           tutorialStep++;
           renderTutorial();
         }
+        if (name.indexOf("tip") === 0) noteFirstTip();
         if (busy) { queuedMove = name; return; }
         undoStack.push(snapshot());
         moveCount++; /* every rotation counts, even if the marble can't roll */
@@ -1892,6 +1986,9 @@
         var isLast = levelIndex >= LEVELS.length - 1;
         if (tutorialActive) {
           storageSet("marble-maze-tutorial-done", "1");
+          storageSet("marble-maze-tipped", "1");
+          /* The complete modal must not sit behind the tutorial card. */
+          document.getElementById("tutorialCard").hidden = true;
           document.getElementById("winTitle").innerHTML =
             '<span class="win-diamond" aria-hidden="true">◆</span> Tutorial complete!';
           winText.textContent = "Spin swings gravity, Tip changes your lane, " +
@@ -2053,6 +2150,7 @@
         marbleCell = LEVEL.start.slice();
         marblePos = LEVEL.start.slice();
         moveCount = 0;
+        movesEl.textContent = "0"; /* badge resets on every transition */
         won = false;
         undoStack = [];
         particles = [];
@@ -2072,6 +2170,7 @@
         marbleCell = s.cell.slice();
         marblePos = s.cell.slice();
         moveCount = s.moves;
+        movesEl.textContent = moveCount;
         won = false;
         dust = []; trail = []; squash = null; shake = null; faceFlash = null;
         captureAnim = null; goalFlare = null; queuedMove = null;
@@ -2093,7 +2192,7 @@
         buildWallset();
         var tagEl = document.getElementById("levelTag");
         tagEl.className = "level-tag tier-" + LEVEL.tier.toLowerCase();
-        tagEl.textContent = (i + 1) + " · " + LEVEL.name;
+        tagEl.textContent = LEVEL.name;
         document.getElementById("drawerLevelTag").textContent =
           "Level " + (i + 1) + " of " + LEVELS.length + " · " + LEVEL.tier +
           " · “" + LEVEL.name + "” — " + LEVEL.tag;
@@ -2114,6 +2213,7 @@
         progress.last = i;
         saveProgress();
         renderProgress();
+        maybeShowSwipeHint();
         var btns = document.querySelectorAll(".lvl-btn");
         for (var b = 0; b < btns.length; b++) {
           var active = Number(btns[b].getAttribute("data-level")) === i;
@@ -2232,7 +2332,7 @@
             );
           } else shake = null;
         }
-        var cell = W / (N + 1.35);
+        var cell = W / (N + 1.12); /* cube fills more of the board */
         var offX = cell * 0.17, offY = cell * 0.17; /* oblique depth shift per layer */
         var cx = W / 2, cy = W / 2;
         var disp = currentDisplay();
@@ -2447,37 +2547,42 @@
       }
 
       function drawBlock(pr, cell, laneC) {
-        var s = cell * 0.94;
-        var x = pr.x - s / 2, y = pr.y - s / 2;
         var depthT = pr.c / (N - 1); /* 0 = back, 1 = front */
         var inLane = Math.round(pr.c) === laneC;
-        /* Depth legibility: in-lane blocks are saturated, opaque and
-           cream-outlined; other lanes are pale, desaturated and
-           dashed — "solid" vs "ghost" at a glance, not just alpha. */
-        var light = inLane ? 34 + depthT * 16 : 62 + depthT * 10;
-        ctx.globalAlpha = inLane ? 1 : 0.34 + depthT * 0.14;
+        /* Depth legibility: in-lane blocks are saturated, opaque,
+           full-size and cream-outlined; other lanes are true ghosts —
+           much fainter, smaller, desaturated, thin dashed outline,
+           no shadow and no bevel — so "pass through me" reads at a
+           glance and they never look embedded in the marble/goal. */
+        var s = cell * (inLane ? 0.94 : 0.84);
+        var x = pr.x - s / 2, y = pr.y - s / 2;
+        var light = inLane ? 34 + depthT * 16 : 70 + depthT * 8;
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = inLane ? 1 : 0.15 + depthT * 0.08;
         var grad = ctx.createLinearGradient(x, y, x, y + s);
         if (inLane) {
           grad.addColorStop(0, "hsl(252, 58%, " + (light + 13) + "%)");
           grad.addColorStop(1, "hsl(252, 62%, " + light + "%)");
         } else {
-          grad.addColorStop(0, "hsl(252, 14%, " + (light + 8) + "%)");
-          grad.addColorStop(1, "hsl(252, 12%, " + light + "%)");
+          grad.addColorStop(0, "hsl(252, 8%, " + (light + 6) + "%)");
+          grad.addColorStop(1, "hsl(252, 6%, " + light + "%)");
         }
         roundRectPath(x, y, s, s, s * 0.14);
         ctx.fillStyle = grad;
         ctx.fill();
-        ctx.setLineDash(inLane ? [] : [cell * 0.09, cell * 0.07]);
-        ctx.strokeStyle = inLane ? "rgba(255,240,214,0.95)" : "rgba(150,140,180,0.75)";
-        ctx.lineWidth = inLane ? Math.max(2, cell * 0.035) : Math.max(1, cell * 0.02);
+        ctx.setLineDash(inLane ? [] : [cell * 0.06, cell * 0.055]);
+        ctx.strokeStyle = inLane ? "rgba(255,240,214,0.95)" : "rgba(150,140,180,0.55)";
+        ctx.lineWidth = inLane ? Math.max(2, cell * 0.035) : Math.max(1, cell * 0.014);
         ctx.stroke();
         ctx.setLineDash([]);
-        /* top bevel highlight */
-        ctx.beginPath();
-        ctx.moveTo(x + s * 0.1, y + s * 0.09);
-        ctx.lineTo(x + s * 0.9, y + s * 0.09);
-        ctx.strokeStyle = inLane ? "rgba(255,255,255,0.45)" : "rgba(255,255,255,0.18)";
-        ctx.stroke();
+        if (inLane) {
+          /* top bevel highlight — solid blocks only; ghosts stay flat */
+          ctx.beginPath();
+          ctx.moveTo(x + s * 0.1, y + s * 0.09);
+          ctx.lineTo(x + s * 0.9, y + s * 0.09);
+          ctx.strokeStyle = "rgba(255,255,255,0.45)";
+          ctx.stroke();
+        }
         ctx.globalAlpha = 1;
       }
 
@@ -2725,16 +2830,44 @@
         uiClick();
       });
 
+      /* Swipe-to-tip hint: shown until the first tip ever (tutorial
+         skippers included), then fades away for good. */
+      var swipeHintEl = document.getElementById("swipeHint");
+      function maybeShowSwipeHint() {
+        if (!swipeHintEl) return;
+        if (!tutorialActive && !storageGet("marble-maze-tipped")) {
+          swipeHintEl.classList.remove("fade");
+          swipeHintEl.hidden = false;
+        } else {
+          swipeHintEl.hidden = true;
+        }
+      }
+      function noteFirstTip() {
+        if (storageGet("marble-maze-tipped")) return;
+        storageSet("marble-maze-tipped", "1");
+        if (swipeHintEl && !swipeHintEl.hidden) {
+          swipeHintEl.classList.add("fade");
+          setTimeout(function () { swipeHintEl.hidden = true; }, 650);
+        }
+      }
+
       function renderTutorial() {
         var card = document.getElementById("tutorialCard");
         if (!card) return;
-        ["spinCw", "tipDown", "tipUp"].forEach(function (id) {
+        ["spinCw", "tipDown", "tipUp", "tutorialNext"].forEach(function (id) {
           var b = document.getElementById(id);
           if (b) b.classList.remove("guide-pulse");
+        });
+        var stageCard = document.querySelector(".stage-card");
+        if (stageCard) stageCard.classList.toggle("tutorial-on", tutorialActive);
+        ["undoBtn", "resetBtn", "hintBtn"].forEach(function (id) {
+          var b = document.getElementById(id);
+          if (b) b.disabled = tutorialActive;
         });
         if (!tutorialActive) { card.hidden = true; return; }
         var step = TUTORIAL_STEPS[Math.min(tutorialStep, TUTORIAL_STEPS.length - 1)];
         document.getElementById("tutorialText").innerHTML = step.text;
+        document.getElementById("tutorialNext").hidden = !!step.move;
         var dots = "";
         for (var i = 0; i < TUTORIAL_STEPS.length; i++) {
           dots += '<i class="' + (i <= tutorialStep ? "on" : "") + '"></i>';
@@ -2760,6 +2893,8 @@
         document.getElementById("parVal").textContent = "3 turns";
         document.getElementById("challengeStat").style.visibility = "hidden";
         hideIntro();
+        if (swipeHintEl) swipeHintEl.hidden = true;
+        renderProgressCue();
         reset();
         renderTutorial();
       }
@@ -2770,6 +2905,11 @@
         renderTutorial();
         setLevel(toLevel);
       }
+      document.getElementById("tutorialNext").addEventListener("click", function () {
+        if (!tutorialActive) return;
+        var step = TUTORIAL_STEPS[tutorialStep];
+        if (step && !step.move) { tutorialStep++; uiClick(); renderTutorial(); }
+      });
       document.getElementById("tutorialSkip").addEventListener("click", function () {
         uiClick();
         endTutorial(0);
