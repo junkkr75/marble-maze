@@ -340,17 +340,6 @@
           - env(safe-area-inset-bottom, 0px)));
         flex: none;
       }
-      /* Front/Down chips float over the cube's top corner; they
-         never intercept touches, so swipes can start on them. */
-      .stage-card.is-fullscreen .readout {
-        position: absolute;
-        top: max(16px, env(safe-area-inset-top, 0px));
-        left: max(16px, env(safe-area-inset-left, 0px));
-        margin: 0;
-        z-index: 4;
-        pointer-events: none;
-      }
-      .stage-card.is-fullscreen .gravity-note { display: none; }
       /* Hint floats above the control bar instead of resizing the
          stage (a resize would force a canvas refit mid-play). */
       .stage-card.is-fullscreen .hint-bar {
@@ -493,47 +482,6 @@
         .settings-panel, .stage-card.level-enter,
         .level-tag.level-enter { animation: none; }
         button { transition: none; }
-      }
-
-      /* ---------- Readout chips ---------- */
-      .readout {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 12px;
-        align-items: center;
-      }
-      .chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        font-size: 0.85rem;
-        font-weight: 600;
-        background: var(--btn);
-        border: 1.5px solid var(--btn-edge);
-        border-radius: 999px;
-        padding: 5px 12px;
-      }
-      .chip .chip-label {
-        font-size: 0.66rem;
-        font-weight: 800;
-        letter-spacing: 0.13em;
-        text-transform: uppercase;
-        color: var(--ink-dim);
-      }
-      .chip .dot {
-        width: 12px; height: 12px;
-        border-radius: 4px;
-        border: 1px solid rgba(0,0,0,0.25);
-        flex: none;
-        transform: rotate(45deg) scale(0.86);
-      }
-      .gravity-note {
-        font-family: var(--font-serif);
-        font-style: italic;
-        font-size: 0.88rem;
-        color: var(--ink-dim);
-        margin-left: auto;
       }
 
       /* ---------- Side cards & controls ---------- */
@@ -972,9 +920,6 @@
         .layout { gap: 12px; margin-bottom: 12px; }
         .level-picker { margin-bottom: 10px; }
         .stage-card { max-width: none; padding: 9px; border-radius: 16px; }
-        .readout { margin-top: 8px; gap: 6px; }
-        .chip { padding: 3px 9px; font-size: 0.78rem; }
-        .gravity-note { margin-left: 0; font-size: 0.8rem; }
         .side { gap: 10px; }
         .ctl-card { padding: 12px; border-radius: 16px; }
         .controls-card { padding: 12px; }
@@ -1031,12 +976,6 @@
         width: min(100vw - 12px, calc(100vh - 196px), 760px);
         width: min(100vw - 12px, calc(100dvh - 196px), 760px);
       }
-      .readout {
-        position: absolute; left: 8px; bottom: 8px; margin: 0;
-        z-index: 3; pointer-events: none; gap: 5px;
-      }
-      .readout .chip { padding: 2px 8px; font-size: 0.72rem; opacity: 0.92; }
-      .gravity-note { display: none; }
       .control-bar {
         flex: none; width: 100%; max-width: 760px; z-index: 6;
         display: flex; flex-wrap: wrap; justify-content: center;
@@ -1157,9 +1096,6 @@
       .stage-card.is-fullscreen .stage-box {
         width: min(100vw - 12px, calc(100vh - 196px), 900px);
       }
-      .stage-card.is-fullscreen .readout {
-        position: absolute; top: auto; left: 8px; bottom: 8px;
-      }
       .stage-card.is-fullscreen .hint-bar { bottom: 118px; }
       .fs-controls { display: none !important; }
       @media (max-width: 640px) {
@@ -1215,10 +1151,6 @@
 
         <div class="stage-box">
           <canvas id="game" width="600" height="600" aria-label="Marble maze cube. Swipe or drag on the cube to tip it, twist with two fingers to spin it, or use the Spin and Tip buttons below."></canvas>
-          <div class="readout" aria-hidden="true">
-            <span class="chip"><span class="dot" id="frontDot"></span><span class="chip-label">Front</span><span id="frontName">Ocean</span></span>
-            <span class="chip"><span class="dot" id="downDot"></span><span class="chip-label">Down</span><span id="downName">Gold</span></span>
-          </div>
           <div class="fs-swipe-hint" aria-hidden="true">Swipe to tip · two-finger twist to spin</div>
           <div class="intro-line" id="introLine" hidden>
             <span>Roll the marble into the green goal — swipe to tip, Spin swings gravity.</span>
@@ -1313,8 +1245,9 @@
             solve it in that many turns or fewer (for example,
             “Challenge: beat in 3 turns”) to earn the badge.</p>
           </div>
-          <p class="how drawer-how-note">The <b>Front</b> chip names the face toward you and the
-            <b>Down</b> chip names the face gravity pulls toward. Blocks in the marble's
+          <p class="how drawer-how-note">Each face of the cube has its own colour; after a tip,
+            the bottom edge flashes the colour of the new floor — the face gravity
+            pulls toward. Blocks in the marble's
             highlighted lane are solid and saturated; pale, dashed blocks are in other
             lanes and cannot stop it.</p>
 
@@ -1689,12 +1622,12 @@
 
       /* Face colors, keyed by local axis direction. */
       var FACES = {
-        "1,0,0":  { name: "Ember",  color: "#e4572e" },
-        "-1,0,0": { name: "Violet", color: "#7b61b8" },
-        "0,1,0":  { name: "Leaf",   color: "#57a773" },
-        "0,-1,0": { name: "Gold",   color: "#e0a02e" },
-        "0,0,1":  { name: "Ocean",  color: "#2b5ea7" },
-        "0,0,-1": { name: "Sky",    color: "#35a7c9" }
+        "1,0,0":  { color: "#e4572e" },
+        "-1,0,0": { color: "#7b61b8" },
+        "0,1,0":  { color: "#57a773" },
+        "0,-1,0": { color: "#e0a02e" },
+        "0,0,1":  { color: "#2b5ea7" },
+        "0,0,-1": { color: "#35a7c9" }
       };
       function faceOf(vec) { return FACES[vec.join(",")]; }
 
@@ -1969,15 +1902,6 @@
       var winBanner = document.getElementById("winBanner");
       var winText = document.getElementById("winText");
 
-      function updateReadout() {
-        var front = faceOf(basis[2]);
-        var down = faceOf(neg(basis[1]));
-        document.getElementById("frontDot").style.background = front.color;
-        document.getElementById("frontName").textContent = front.name;
-        document.getElementById("downDot").style.background = down.color;
-        document.getElementById("downName").textContent = down.name;
-        movesEl.textContent = moveCount;
-      }
 
       function snapshot() {
         return {
@@ -2031,7 +1955,6 @@
           if (gen !== resetGen) return; /* a reset / level switch superseded this move */
           basis = to;
           anim = null;
-          updateReadout();
           if (name.indexOf("tip") === 0 && settings.visual) {
             faceFlash = { t0: performance.now(), color: faceOf(neg(to[1])).color };
           }
@@ -2280,7 +2203,6 @@
         captureAnim = null; goalFlare = null; queuedMove = null;
         document.getElementById("parBadge").classList.remove("show");
         winBanner.classList.remove("show");
-        updateReadout();
         busy = true;
         /* Opening drop: teaches gravity before the first input. */
         setTimeout(function () { startSlide(false); }, 350);
@@ -2298,7 +2220,6 @@
         captureAnim = null; goalFlare = null; queuedMove = null;
         document.getElementById("parBadge").classList.remove("show");
         winBanner.classList.remove("show");
-        updateReadout();
       }
 
       /* Switch levels: swap the voxel data, refresh every per-level
@@ -3267,7 +3188,6 @@
 
       /* ---------------- Go ---------------- */
       fitCanvas();
-      updateReadout();
       requestAnimationFrame(tick);
       if (!storageGet("marble-maze-tutorial-done")) startTutorial();
       else {
