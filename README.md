@@ -78,9 +78,9 @@ It is deterministic: the default seed and pool reproduce the shipped fifteen lev
 
 ## Game feel and settings
 
-The cube is juicy: synthesized WebAudio sounds (rotation whoosh, rolling ticks, a landing thock that deepens with fall distance, a win arpeggio — no audio files), haptic pulses on landing, marble squash-and-stretch with a height-aware drop shadow, a motion trail, landing dust, a down-face color flash after tips, a glowing pulsing goal that catches the marble — a winning slide decelerates into the goal cup, the marble sinks and settles there with a glow flare, then the win card and its “Challenge met!” / “Beat the challenge!” badge appears. Effects never block play: landing dust fades in the background while you make the next move, and a move entered mid-animation is buffered and fires as soon as the cube settles.
+The cube is juicy: synthesized WebAudio sounds (rotation whoosh, rolling ticks, a landing thock that deepens with fall distance, a win arpeggio — no audio files), haptic pulses on landing, marble squash-and-stretch with a height-aware drop shadow, a motion trail, landing dust, a glowing pulsing goal that catches the marble — a winning slide decelerates into the goal cup, the marble sinks and settles there with a glow flare, then the win card and its “Challenge met!” / “Beat the challenge!” badge appears. Effects never block play: landing dust fades in the background while you make the next move, and a move entered mid-animation is buffered and fires as soon as the cube settles.
 
-The **⚙ Settings** menu (top right) toggles each of these individually — Sound, Haptics, Particles, Screen shake, Motion effects (trail & squash), and Visual effects (face flash & goal glow). Choices persist in `localStorage` and take effect immediately. If your system prefers reduced motion, shake/particles/motion effects start off; you can still turn them on.
+The **⚙ Settings** menu (top right) toggles each of these individually — Sound, Haptics, Particles, Screen shake, Motion effects (trail & squash), and Visual effects (goal glow). Choices persist in `localStorage` and take effect immediately. If your system prefers reduced motion, shake/particles/motion effects start off; you can still turn them on.
 
 ## Tech
 
