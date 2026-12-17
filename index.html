@@ -1174,6 +1174,20 @@
         .tip-group button { width: 44px; padding: 7px 0; }
         .hint-bar { bottom: 126px; }
       }
+      .fs-swipe-hint {
+        display: none; position: absolute; right: 8px; bottom: 8px; z-index: 3;
+        pointer-events: none; font-family: var(--font-serif); font-style: italic;
+        font-size: 0.8rem; color: var(--ink-dim);
+        background: var(--btn); border: 1.5px solid var(--btn-edge);
+        border-radius: 999px; padding: 3px 10px; opacity: 0.92;
+      }
+      .stage-card.is-fullscreen .fs-swipe-hint { display: block; }
+      .lvl-progress {
+        margin-left: 2px; font-size: 0.78rem; font-weight: 800;
+        color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums;
+      }
+      .level-picker button.active .lvl-progress { color: var(--tier-ink); }
+      .hint-from-start { margin: 0 0 8px; font-style: italic; color: var(--ink-dim); }
       @media (max-height: 560px) {
         .stage-box { width: min(100vw - 12px, calc(100vh - 176px), 760px); }
         .control-bar button { min-height: 44px; }
@@ -1194,7 +1208,7 @@
           <span class="level-tag tier-easy" id="levelTag">1 · First Tilt</span>
           <span class="hud-stats">
             <span class="stat"><span class="stat-label">Moves</span><b id="moves">0</b></span>
-            <span class="stat"><span class="stat-label">Challenge</span>beat in <b id="parVal">3 turns</b></span>
+            <span class="stat" id="challengeStat"><span class="stat-label">Challenge</span>beat in <b id="parVal">3 turns</b></span>
           </span>
           <button class="hud-btn" id="fullscreenBtn" type="button" aria-label="Enter full screen" aria-pressed="false" title="Full screen (F)"><span id="fullscreenIcon" aria-hidden="true">⛶</span></button>
         </div>
@@ -1205,6 +1219,7 @@
             <span class="chip"><span class="dot" id="frontDot"></span><span class="chip-label">Front</span><span id="frontName">Ocean</span></span>
             <span class="chip"><span class="dot" id="downDot"></span><span class="chip-label">Down</span><span id="downName">Gold</span></span>
           </div>
+          <div class="fs-swipe-hint" aria-hidden="true">Swipe to tip · two-finger twist to spin</div>
           <div class="intro-line" id="introLine" hidden>
             <span>Roll the marble into the green goal — swipe to tip, Spin swings gravity.</span>
             <button type="button" id="introDismiss" aria-label="Dismiss introduction">✕</button>
@@ -1633,6 +1648,32 @@
       }
       function storageSet(key, val) {
         try { window.localStorage.setItem(key, val); } catch (e) { /* private mode */ }
+      }
+      /* Progress: solved marks, best moves, challenge stars and the
+         last-played level, persisted beside the settings. */
+      var progress = { levels: {}, last: 0 };
+      try {
+        var parsedProgress = JSON.parse(storageGet("marble-maze-progress") || "null");
+        if (parsedProgress && parsedProgress.levels) progress = parsedProgress;
+      } catch (e) { /* corrupt progress resets quietly */ }
+      function saveProgress() {
+        storageSet("marble-maze-progress", JSON.stringify(progress));
+      }
+      function renderProgress() {
+        document.querySelectorAll(".lvl-btn").forEach(function (btn) {
+          var rec = progress.levels[btn.getAttribute("data-level")];
+          var mark = btn.querySelector(".lvl-progress");
+          if (!rec) { if (mark) mark.remove(); return; }
+          if (!mark) {
+            mark = document.createElement("span");
+            mark.className = "lvl-progress";
+            btn.appendChild(mark);
+          }
+          mark.textContent = (rec.star ? "★" : "✓") + " " + rec.best;
+          btn.setAttribute("aria-label", btn.getAttribute("aria-label")
+            .replace(/, solved.*$/, "") +
+            ", solved in " + rec.best + (rec.star ? ", challenge met" : ""));
+        });
       }
 
       var WALLSET = {};
@@ -2099,7 +2140,17 @@
         } else {
           badge.classList.remove("show");
         }
+        var rec = progress.levels[levelIndex] || {};
+        if (!rec.best || moveCount < rec.best) rec.best = moveCount;
+        if (moveCount <= LEVEL.par) rec.star = true;
+        progress.levels[levelIndex] = rec;
+        saveProgress();
+        renderProgress();
         winBanner.classList.add("show");
+        try {
+          winBanner.querySelector(".win-card")
+            .scrollIntoView({ block: "center", behavior: "smooth" });
+        } catch (e) { /* stage is viewport-sized; already visible */ }
         winSound();
         vibrate([35, 60, 35, 60, 90]);
         burstConfetti();
@@ -2137,7 +2188,13 @@
           var moves = hintMoves();
           var total = moves.length;
           var shown = Math.min(hintSteps, total);
-          var html = '<p class="hint-direction">' +
+          var html = "";
+          if (moveCount > 0) {
+            html += '<p class="hint-from-start">Solution from the start — ' +
+              "you are " + moveCount + (moveCount === 1 ? " move" : " moves") +
+              " in.</p>";
+          }
+          html += '<p class="hint-direction">' +
             DIRECTIONS[levelIndex] + "</p>";
           if (shown > 0) {
             html += '<ol class="hint-steps">';
@@ -2157,6 +2214,10 @@
               ")</button>" +
               '<button type="button" data-hint-action="all">' +
               "Reveal all</button>";
+          }
+          if (moveCount > 0) {
+            html += '<button type="button" data-hint-action="reset">' +
+              "Reset &amp; follow</button>";
           }
           html += '<button type="button" data-hint-action="hide">' +
             "Hide</button></div>";
@@ -2191,6 +2252,11 @@
           renderHint();
         } else if (action === "all") {
           hintSteps = hintMoves().length;
+          renderHint();
+        } else if (action === "reset") {
+          reset();
+          hintOpen = true;
+          hintSteps = 0;
           renderHint();
         } else if (action === "hide") {
           resetHint();
@@ -2264,6 +2330,12 @@
         }
         document.getElementById("parVal").textContent =
           LEVEL.par + (LEVEL.par === 1 ? " turn" : " turns");
+        /* No challenge pressure on Level 1 before the first solve. */
+        document.getElementById("challengeStat").style.visibility =
+          (i === 0 && !storageGet("marble-maze-solved-once")) ? "hidden" : "";
+        progress.last = i;
+        saveProgress();
+        renderProgress();
         var btns = document.querySelectorAll(".lvl-btn");
         for (var b = 0; b < btns.length; b++) {
           var active = Number(btns[b].getAttribute("data-level")) === i;
@@ -2906,6 +2978,7 @@
         document.getElementById("drawerLevelTag").textContent =
           "Tutorial — learn spin, tip and depth lanes";
         document.getElementById("parVal").textContent = "3 turns";
+        document.getElementById("challengeStat").style.visibility = "hidden";
         hideIntro();
         reset();
         renderTutorial();
@@ -3197,7 +3270,11 @@
       updateReadout();
       requestAnimationFrame(tick);
       if (!storageGet("marble-maze-tutorial-done")) startTutorial();
-      else { setLevel(0); maybeShowIntro(); }
+      else {
+        var resume = Math.max(0, Math.min(LEVELS.length - 1, progress.last || 0));
+        setLevel(resume);
+        maybeShowIntro();
+      }
     </script>
   </body>
 </html>
