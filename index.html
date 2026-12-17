@@ -5,7 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>Marble Maze — Tilt Cube</title>
+    <title>Marble³ — Tilt Cube Marble Maze</title>
+    <meta name="description" content="Marble³ (Marble Cubed): a marble in a cube. Rotate the cube in 90° increments — gravity changes, and the maze changes with it. 15 levels plus a daily challenge." />
+    <meta name="theme-color" content="#f3ead9" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Marble³" />
+    <meta property="og:title" content="Marble³ — the tilt-cube marble maze" />
+    <meta property="og:description" content="A marble in a cube: rotate the cube in 90° increments, gravity changes, and the maze changes with it. 15 levels plus a daily challenge." />
+    <meta property="og:url" content="https://junkkr75.github.io/marble-maze/" />
+    <meta property="og:image" content="https://junkkr75.github.io/marble-maze/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Marble³ — a marble rolling through a tilted cube toward a green goal ring" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Marble³ — the tilt-cube marble maze" />
+    <meta name="twitter:description" content="A marble in a cube: rotate the cube in 90° increments, gravity changes, and the maze changes with it. 15 levels plus a daily challenge." />
+    <meta name="twitter:image" content="https://junkkr75.github.io/marble-maze/og-image.png" />
     <style>
       button, [role="button"] { min-height: 2.75rem; }
       body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
@@ -1024,6 +1039,21 @@
       .daily-card p { margin: 0 0 10px; line-height: 1.45; color: var(--ink-dim); }
       .daily-card p b { color: var(--ink); }
       .daily-card button { width: 100%; }
+      .daily-card #toggleArchive { margin-top: 8px; }
+      .archive-note { margin: 10px 0 8px; font-size: 0.85rem; }
+      .daily-archive-list {
+        max-height: 300px; overflow-y: auto;
+        display: flex; flex-direction: column; gap: 6px;
+        padding-right: 2px;
+      }
+      .daily-archive-list .archive-row {
+        display: flex; align-items: center; gap: 8px;
+        text-align: left; padding: 8px 10px; min-height: 44px;
+        font-variant-numeric: tabular-nums;
+      }
+      .archive-row .archive-date { font-weight: 800; white-space: nowrap; }
+      .archive-row .archive-meta { color: var(--ink-dim); font-size: 0.85rem; }
+      .archive-row .archive-status { margin-left: auto; white-space: nowrap; font-size: 0.85rem; }
       .share-status { min-height: 1.2em; margin: 10px 0 0; font-size: 0.9rem; color: var(--ink-dim); }
       .drawer-how { border-top: 0; padding: 0; }
       .drawer-how-note { margin-top: 8px; }
@@ -1168,7 +1198,7 @@
         <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
         <aside class="menu-drawer" id="menuDrawer" aria-label="Menu" aria-hidden="true">
           <div class="drawer-head">
-            <h1><svg class="logo-cube" width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,2 29,9.5 16,17 3,9.5" fill="#e0a02e"/><polygon points="3,9.5 16,17 16,30 3,22.5" fill="#14707a"/><polygon points="29,9.5 16,17 16,30 29,22.5" fill="#b84a6e"/><circle cx="16" cy="16.5" r="3.4" fill="#fffaf0"/></svg>Marble Maze</h1>
+            <h1><svg class="logo-cube" width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,2 29,9.5 16,17 3,9.5" fill="#e0a02e"/><polygon points="3,9.5 16,17 16,30 3,22.5" fill="#14707a"/><polygon points="29,9.5 16,17 16,30 29,22.5" fill="#b84a6e"/><circle cx="16" cy="16.5" r="3.4" fill="#fffaf0"/></svg>Marble³</h1>
             <button class="hud-btn" id="drawerClose" type="button" aria-label="Close menu">✕</button>
           </div>
           <p class="drawer-level" id="drawerLevelTag"></p>
@@ -1177,6 +1207,11 @@
           <div class="daily-card">
             <p id="dailySummary">A fresh solver-verified cube every day.</p>
             <button class="primary" id="playDaily" type="button">Play today's Daily</button>
+            <button id="toggleArchive" type="button" aria-expanded="false" aria-controls="dailyArchive">Past dailies</button>
+            <div id="dailyArchive" hidden>
+              <p class="archive-note">Archive solves update that day's best — they don't affect your streak.</p>
+              <div class="daily-archive-list" id="dailyArchiveList"></div>
+            </div>
           </div>
 
           <h2 class="drawer-h">Levels</h2>
@@ -1218,6 +1253,10 @@
           <p class="how">Each level's <b>Challenge</b> is the number to beat —
             solve it in that many turns or fewer (for example,
             “Challenge: beat in 3 turns”) to earn the badge.</p>
+          <p class="how">The <b>Daily</b> is a fresh cube every day, the same
+            for everyone. Its <b>Difficulty</b> is drawn evenly across the
+            full range — some days Easy, some days Expert — and past
+            dailies live in the archive above.</p>
           </div>
           <p class="how drawer-how-note">Blocks in the marble's
             highlighted lane are solid and saturated; faint, dashed ghost blocks are in
@@ -1253,7 +1292,7 @@
       "use strict";
 
       /* ============================================================
-         Marble Maze — tilt-cube physics
+         Marble³ — tilt-cube physics
          - True 3D voxel grid: every block, the marble and the goal
            have integer (x, y, z) cells inside an N x N x N cube.
          - Orientation is a basis: R = local axis pointing screen-right,
@@ -1562,19 +1601,49 @@
 
       /* ---------------- Daily challenge ----------------
          One deterministic cube per calendar date, generated and
-         solver-verified entirely in the browser: the same date key
-         seeds the same RNG on every device, candidates are rolled
-         until the in-JS BFS solver proves one solvable with a
-         sensible Challenge (4-8 turns, 6-9 walls, at least two tips
-         and one spin, no three identical moves in a row). The
-         solver's shortest line becomes the hint, so Challenge and
-         hint can never disagree. Campaign LEVELS are untouched. */
-      /* DAILY-CORE-START */
+         solver-verified entirely in the browser. The day's target
+         difficulty is drawn uniformly across the full campaign
+         range (35-75), then hundreds of seeded candidates are
+         scored with the difficulty detector (ported from
+         tools/difficulty.py) and the one closest to the target is
+         shown -- so Daily difficulty is random and evenly
+         distributed, not clustered around Medium. The exact
+         algorithm is canonical (see the core below and README):
+         the in-app version must match it byte-for-byte to produce
+         the same board for the same date. Campaign LEVELS and all
+         existing localStorage keys are untouched. */
+/* DAILY-CORE-START */
+      /* Canonical Daily algorithm (v2) -- the in-app version must
+         reproduce this exactly to get the same board for a date.
+         Full spec in README.md "Daily challenge (canonical
+         algorithm)"; summary:
+         1. Seed: FNV-1a 32-bit hash of "marble-cubed-daily:v2:" +
+            dateKey (YYYY-MM-DD, local calendar date), finished
+            with a murmur3-style avalanche (fmix32) so sequential
+            dates decorrelate.
+         2. RNG: mulberry32 (dailyRng below).
+         3. First draw: target difficulty = 35 + 40 * rand(),
+            uniform on [35, 75) -- the campaign difficulty scale
+            (Easy ~36-45, Medium ~47-57, Hard ~60-72), so Daily
+            difficulty is random and evenly distributed over the
+            full range instead of clustering in the middle.
+         4. Candidates are drawn from the same RNG stream (exact
+            draw order in dailyLevelForDate), each is scored with
+            the difficulty detector ported from
+            tools/difficulty.py (analyzeDaily), quality-filtered,
+            and the accepted candidate whose score is closest to
+            the target wins (first candidate wins ties; generation
+            stops early once one lands within 0.75 of target; hard
+            targets simply search more candidates). */
       var DAILY_MOVE_LABELS = {
         spin_cw: "Spin ⟳", spin_ccw: "Spin ⟲",
         tip_up: "Tip ▼", tip_down: "Tip ▲",
         tip_left: "Tip ▶", tip_right: "Tip ◀"
       };
+      var DAILY_TARGET_MIN = 35, DAILY_TARGET_SPAN = 40;
+      var DAILY_POOL_MAX = 1200;   /* accepted candidates, at most */
+      var DAILY_MAX_ATTEMPTS = 20000;
+      var DAILY_EARLY_EXIT = 0.75; /* |score - target| good enough */
       function dailyDateKey(date) {
         var d = date || new Date();
         function pad(n) { return (n < 10 ? "0" : "") + n; }
@@ -1586,6 +1655,12 @@
           h ^= text.charCodeAt(i);
           h = Math.imul(h, 16777619);
         }
+        /* fmix32 avalanche finalizer */
+        h ^= h >>> 16;
+        h = Math.imul(h, 2246822507);
+        h ^= h >>> 13;
+        h = Math.imul(h, 3266489909);
+        h ^= h >>> 16;
         return h >>> 0;
       }
       function dailyRng(seed) {
@@ -1598,120 +1673,397 @@
           return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
         };
       }
-      function dailySlide(level, pos, basis) {
-        var walls = {};
-        level.walls.forEach(function (w) { walls[w.join(",")] = true; });
-        var g = [-basis[1][0], -basis[1][1], -basis[1][2]];
-        var p = pos.slice();
-        function atGoal(q) {
-          return q[0] === level.goal[0] && q[1] === level.goal[1] &&
-            q[2] === level.goal[2];
-        }
-        if (atGoal(p)) return { pos: p, win: true };
-        while (true) {
-          var q = [p[0] + g[0], p[1] + g[1], p[2] + g[2]];
-          if (q[0] < 0 || q[0] >= N || q[1] < 0 || q[1] >= N ||
-              q[2] < 0 || q[2] >= N || walls[q.join(",")]) break;
-          p = q;
-          if (atGoal(p)) return { pos: p, win: true };
-        }
-        return { pos: p, win: false };
+      function dailyDifficultyLabel(score) {
+        return score < 45 ? "Easy" : score < 55 ? "Medium" :
+          score < 65 ? "Hard" : "Expert";
       }
-      /* BFS over marble cell x orientation, initial drop included:
-         the first win found is the provable minimum (the Challenge). */
-      function solveDaily(level) {
-        var identity = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-        var first = dailySlide(level, level.start, identity);
-        if (first.win) return { par: 0, moves: [], reachable: 1 };
-        function stateKey(pos, basis) {
-          return pos.join(",") + "|" +
-            basis[0].join(",") + ";" + basis[1].join(",") + ";" +
-            basis[2].join(",");
+      /* --- Difficulty detector, ported from tools/difficulty.py ---
+         Same physics, same BFS, same five components and weights,
+         so a Daily score means the same thing as a campaign score
+         (verified: this port reproduces all 15 campaign scores
+         and solutions exactly). Move order is the MOVES insertion
+         order (spin_cw, spin_ccw, tip_right, tip_left, tip_up,
+         tip_down); the reported solution is the first shortest
+         line in BFS discovery order, exactly as in Python, because
+         the metrics are measured along that line.
+         Cells are indexed idx = x + 4*y + 16*z. Orientations are
+         enumerated by walking MOVES from the identity basis.
+         Scratch buffers are reused between candidates (analysis is
+         never re-entrant), which keeps generating a few hundred
+         candidates fast enough to run on a phone. */
+      var dailyTables = null;
+      function buildDailyTables() {
+        var moveNames = Object.keys(MOVES);
+        var dirs = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+        var oris = [[[1,0,0],[0,1,0],[0,0,1]]];
+        var oriIndex = {};
+        function basisKey(b) {
+          return b[0].join(",") + ";" + b[1].join(",") + ";" + b[2].join(",");
         }
-        var seen = {};
-        seen[stateKey(first.pos, identity)] = true;
-        var reachable = 1;
-        var queue = [{ pos: first.pos, basis: identity, moves: [] }];
-        var names = Object.keys(MOVES);
-        while (queue.length) {
-          var next = [];
-          for (var i = 0; i < queue.length; i++) {
-            var state = queue[i];
-            for (var j = 0; j < names.length; j++) {
-              var basis = MOVES[names[j]](state.basis);
-              var slid = dailySlide(level, state.pos, basis);
-              var moves = state.moves.concat(names[j]);
-              if (slid.win) {
-                return { par: moves.length, moves: moves, reachable: reachable };
-              }
-              var k = stateKey(slid.pos, basis);
-              if (!seen[k]) {
-                seen[k] = true;
-                reachable++;
-                next.push({ pos: slid.pos, basis: basis, moves: moves });
-              }
+        oriIndex[basisKey(oris[0])] = 0;
+        var trans = [], grav = [], front = [];
+        for (var i = 0; i < oris.length; i++) {
+          trans[i] = [];
+          for (var j = 0; j < 6; j++) {
+            var nb = MOVES[moveNames[j]](oris[i]);
+            var k = basisKey(nb);
+            if (!(k in oriIndex)) {
+              oriIndex[k] = oris.length;
+              oris.push(nb);
+            }
+            trans[i][j] = oriIndex[k];
+          }
+        }
+        oris.forEach(function (b, oi) {
+          var g = [-b[1][0], -b[1][1], -b[1][2]];
+          for (var d = 0; d < 6; d++) {
+            if (dirs[d][0] === g[0] && dirs[d][1] === g[1] &&
+                dirs[d][2] === g[2]) grav[oi] = d;
+          }
+          front[oi] = b[2].join(",");
+        });
+        var coord = [];
+        for (var c = 0; c < 64; c++) {
+          coord[c] = [c % 4, ((c / 4) | 0) % 4, (c / 16) | 0];
+        }
+        var S = 64 * 24;
+        dailyTables = {
+          moveNames: moveNames, dirs: dirs, oris: oris, trans: trans,
+          grav: grav, front: front, coord: coord,
+          dist: new Int16Array(S), ways: new Float64Array(S),
+          parent: new Int16Array(S), parentMove: new Int8Array(S),
+          transNext: new Int16Array(S * 6), transWin: new Uint8Array(S * 6),
+          dto: new Int16Array(S), queue: new Int16Array(S),
+          rqueue: new Int16Array(S),
+          revHead: new Int16Array(S), revTo: new Int16Array(S * 6),
+          revNext: new Int16Array(S * 6),
+          slideEnd: new Int16Array(64 * 6), slideWin: new Uint8Array(64 * 6),
+          wallSet: new Uint8Array(64)
+        };
+        return dailyTables;
+      }
+      function dailyCellIdx(cell) {
+        return cell[0] + 4 * cell[1] + 16 * cell[2];
+      }
+      /* Solve + score one candidate {start, goal, walls}.
+         Returns null if unsolvable, else {par, moves, reachable,
+         score, tips, spins, ...}. */
+      function analyzeDaily(level) {
+        var T = dailyTables || buildDailyTables();
+        var coord = T.coord, dirs = T.dirs;
+        T.wallSet.fill(0);
+        level.walls.forEach(function (w) { T.wallSet[dailyCellIdx(w)] = 1; });
+        var goal = dailyCellIdx(level.goal);
+        var startIdx = dailyCellIdx(level.start);
+        /* Slide results per (cell, gravity direction), lazy-filled:
+           -1 in slideEnd means "not computed yet". A slide stops
+           on the goal cell if it passes through it (a win). */
+        T.slideEnd.fill(-1);
+        function slide(pos, dir) {
+          var slot = pos * 6 + dir;
+          if (T.slideEnd[slot] >= 0) return slot;
+          var cur = pos, win = pos === goal;
+          while (!win) {
+            var c = coord[cur];
+            var nx = c[0] + dirs[dir][0], ny = c[1] + dirs[dir][1],
+                nz = c[2] + dirs[dir][2];
+            if (nx < 0 || nx >= N || ny < 0 || ny >= N ||
+                nz < 0 || nz >= N) break;
+            var q = nx + 4 * ny + 16 * nz;
+            if (T.wallSet[q]) break;
+            cur = q;
+            if (cur === goal) win = true;
+          }
+          T.slideEnd[slot] = cur;
+          T.slideWin[slot] = win ? 1 : 0;
+          return slot;
+        }
+        var firstSlot = slide(startIdx, T.grav[0]);
+        if (T.slideWin[firstSlot]) {
+          return { par: 0, moves: [], reachable: 1, score: 0,
+                   tips: 0, spins: 0 };
+        }
+        /* Forward BFS over (cell x orientation). queue[] doubles as
+           the BFS discovery order, which the solution tie-break
+           below depends on. */
+        var dist = T.dist, ways = T.ways, parent = T.parent,
+            parentMove = T.parentMove, transNext = T.transNext,
+            transWin = T.transWin, queue = T.queue;
+        dist.fill(-1); ways.fill(0); parent.fill(-1);
+        var s0 = T.slideEnd[firstSlot] * 24;
+        dist[s0] = 0; ways[s0] = 1;
+        var qh = 0, qt = 0;
+        queue[qt++] = s0;
+        while (qh < qt) {
+          var s = queue[qh++];
+          var pos = (s / 24) | 0, ori = s % 24;
+          for (var j = 0; j < 6; j++) {
+            var nori = T.trans[ori][j];
+            var slot = slide(pos, T.grav[nori]);
+            var ns = T.slideEnd[slot] * 24 + nori;
+            transNext[s * 6 + j] = ns;
+            transWin[s * 6 + j] = T.slideWin[slot];
+            if (dist[ns] < 0) {
+              dist[ns] = dist[s] + 1;
+              ways[ns] = ways[s];
+              parent[ns] = s;
+              parentMove[ns] = j;
+              queue[qt++] = ns;
+            } else if (dist[ns] === dist[s] + 1) {
+              ways[ns] += ways[s];
             }
           }
-          queue = next;
         }
-        return null;
+        var reachable = qt;
+        var par = Infinity, qi, jj;
+        for (qi = 0; qi < qt; qi++) {
+          var st = queue[qi];
+          for (jj = 0; jj < 6; jj++) {
+            if (transWin[st * 6 + jj] && dist[st] + 1 < par) {
+              par = dist[st] + 1;
+            }
+          }
+        }
+        if (!isFinite(par)) return null;
+        /* Shortest-solution count + the reported solution: first
+           end state in BFS discovery order at distance par-1 with
+           a winning move; first winning move in move order. */
+        var shortest = 0, endState = -1, finalMove = -1;
+        for (qi = 0; qi < qt; qi++) {
+          var es = queue[qi];
+          if (dist[es] !== par - 1) continue;
+          var winCount = 0, firstWin = -1;
+          for (jj = 0; jj < 6; jj++) {
+            if (transWin[es * 6 + jj]) {
+              winCount++;
+              if (firstWin < 0) firstWin = jj;
+            }
+          }
+          if (winCount) {
+            shortest += ways[es] * winCount;
+            if (endState < 0) { endState = es; finalMove = firstWin; }
+          }
+        }
+        var chain = [], curState = endState;
+        while (curState !== s0) {
+          chain.push(curState);
+          curState = parent[curState];
+        }
+        chain.push(s0);
+        chain.reverse();
+        var moveIdx = [];
+        for (var ci = 1; ci < chain.length; ci++) {
+          moveIdx.push(parentMove[chain[ci]]);
+        }
+        moveIdx.push(finalMove);
+        /* Reverse BFS: dto[s] = true distance from s to a win. */
+        var dto = T.dto, revHead = T.revHead, revTo = T.revTo,
+            revNext = T.revNext;
+        dto.fill(-1); revHead.fill(-1);
+        var edgeCount = 0, rh = 0, rt = 0;
+        var rqueue = T.rqueue;
+        for (qi = 0; qi < qt; qi++) {
+          var rs = queue[qi], hasWin = false;
+          for (jj = 0; jj < 6; jj++) {
+            var rns = transNext[rs * 6 + jj];
+            revTo[edgeCount] = rs;
+            revNext[edgeCount] = revHead[rns];
+            revHead[rns] = edgeCount;
+            edgeCount++;
+            if (transWin[rs * 6 + jj]) hasWin = true;
+          }
+          if (hasWin) { dto[rs] = 1; rqueue[rt++] = rs; }
+        }
+        while (rh < rt) {
+          var ds = rqueue[rh++];
+          for (var e = revHead[ds]; e >= 0; e = revNext[e]) {
+            var prev = revTo[e];
+            if (dto[prev] < 0) {
+              dto[prev] = dto[ds] + 1;
+              rqueue[rt++] = prev;
+            }
+          }
+        }
+        function manh(a, b) {
+          var A = coord[a], B = coord[b];
+          return Math.abs(A[0] - B[0]) + Math.abs(A[1] - B[1]) +
+            Math.abs(A[2] - B[2]);
+        }
+        function slidePathCells(pos, ori) {
+          var dir = T.grav[ori], path = [pos], cur = pos;
+          if (cur === goal) return path;
+          while (true) {
+            var c = coord[cur];
+            var nx = c[0] + dirs[dir][0], ny = c[1] + dirs[dir][1],
+                nz = c[2] + dirs[dir][2];
+            if (nx < 0 || nx >= N || ny < 0 || ny >= N ||
+                nz < 0 || nz >= N) break;
+            var q = nx + 4 * ny + 16 * nz;
+            if (T.wallSet[q]) break;
+            cur = q;
+            path.push(cur);
+            if (cur === goal) break;
+          }
+          return path;
+        }
+        var forced = 0, tempting = 0, counter = 0;
+        var recoverySum = 0, recoveryN = 0, tips = 0, spins = 0;
+        var frontFaces = {};
+        frontFaces[T.front[0]] = true;
+        var slides = [{ ori: 0, path: slidePathCells(startIdx, 0) }];
+        for (var mi = 0; mi < par; mi++) {
+          var state = chain[mi], spos = (state / 24) | 0;
+          var here = dto[state], good = 0;
+          for (jj = 0; jj < 6; jj++) {
+            var ns2 = transNext[state * 6 + jj];
+            var win2 = transWin[state * 6 + jj];
+            if (win2 || dto[ns2] === here - 1) { good++; continue; }
+            if (manh((ns2 / 24) | 0, goal) < manh(spos, goal) &&
+                !(win2 || (dto[ns2] >= 0 && dto[ns2] < here))) tempting++;
+            recoverySum += dto[ns2] < 0 ? 10 :
+              Math.min(1 + dto[ns2] - here, 10);
+            recoveryN++;
+          }
+          if (good === 1) forced++;
+          var mv = moveIdx[mi], nxt = transNext[state * 6 + mv];
+          if (manh((nxt / 24) | 0, goal) > manh(spos, goal)) counter++;
+          if (T.moveNames[mv].indexOf("tip") === 0) tips++; else spins++;
+          frontFaces[T.front[nxt % 24]] = true;
+          slides.push({ ori: nxt % 24, path: slidePathCells(spos, nxt % 24) });
+        }
+        var falseFloor = 0;
+        var wallIdx = level.walls.map(dailyCellIdx);
+        slides.forEach(function (sl) {
+          var b = T.oris[sl.ori];
+          function proj(cell) {
+            var c = coord[cell];
+            return [
+              c[0] * b[0][0] + c[1] * b[0][1] + c[2] * b[0][2],
+              c[0] * b[1][0] + c[1] * b[1][1] + c[2] * b[1][2],
+              c[0] * b[2][0] + c[1] * b[2][1] + c[2] * b[2][2]
+            ];
+          }
+          var wp = wallIdx.map(proj);
+          sl.path.forEach(function (cell) {
+            var pc = proj(cell);
+            for (var wi = 0; wi < wp.length; wi++) {
+              if (wp[wi][0] === pc[0] && wp[wi][1] === pc[1] &&
+                  wp[wi][2] !== pc[2]) { falseFloor++; break; }
+            }
+          });
+        });
+        var avgRecovery = recoveryN ? recoverySum / recoveryN : 0;
+        var length = par / (par + 5);
+        var deceptionRaw = tempting + 2 * counter;
+        var deception = deceptionRaw / (deceptionRaw + 6);
+        var narrowness = 0.7 * (forced / par) + 0.3 / Math.sqrt(shortest);
+        var concept = 0.4 * Math.min(tips / 4, 1) +
+          0.3 * (Object.keys(frontFaces).length / 6) +
+          0.3 * Math.min(falseFloor / 3, 1);
+        var recovery = avgRecovery / (avgRecovery + 4);
+        var score = 100 * (0.30 * length + 0.25 * deception +
+          0.20 * narrowness + 0.15 * concept + 0.10 * recovery);
+        return {
+          par: par,
+          moves: moveIdx.map(function (i) { return T.moveNames[i]; }),
+          reachable: reachable, score: score, shortest: shortest,
+          tips: tips, spins: spins, tempting: tempting,
+          counterintuitive: counter, forced: forced,
+          falseFloor: falseFloor
+        };
       }
       function dailyLevelForDate(dateKey) {
-        var rand = dailyRng(dailySeed("marble-maze-daily:" + dateKey));
-        var cells = [];
-        for (var x = 0; x < N; x++)
-          for (var y = 0; y < N; y++)
-            for (var z = 0; z < N; z++) cells.push([x, y, z]);
-        for (var attempt = 0; attempt < 10000; attempt++) {
-          var pool = cells.slice();
-          for (var i = pool.length - 1; i > 0; i--) {
-            var j = Math.floor(rand() * (i + 1));
-            var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+        var rand = dailyRng(dailySeed("marble-cubed-daily:v2:" + dateKey));
+        /* Draw 1: the day's target difficulty, uniform on [35, 75). */
+        var target = DAILY_TARGET_MIN + DAILY_TARGET_SPAN * rand();
+        var coord = (dailyTables || buildDailyTables()).coord;
+        var best = null, accepted = 0;
+        for (var attempt = 0;
+             attempt < DAILY_MAX_ATTEMPTS && accepted < DAILY_POOL_MAX;
+             attempt++) {
+          /* Candidate draw order (canonical -- do not reorder):
+             a. wallCount = 4 + floor(rand() * 8)   (4-11 walls)
+             b. startIdx = floor(rand() * 64)
+             c. goalIdx = floor(rand() * 64), redrawn (one draw
+                each) while goal == start or Manhattan(start,
+                goal) < 3
+             d. walls: partial Fisher-Yates over the 62 remaining
+                cell indices in ascending order -- for
+                i = 0..wallCount-1: j = i + floor(rand() * (62-i)),
+                swap; walls are the first wallCount, in that order. */
+          var wallCount = 4 + Math.floor(rand() * 8);
+          var startIdx = Math.floor(rand() * 64);
+          var goalIdx = Math.floor(rand() * 64);
+          while (goalIdx === startIdx ||
+                 Math.abs(coord[startIdx][0] - coord[goalIdx][0]) +
+                 Math.abs(coord[startIdx][1] - coord[goalIdx][1]) +
+                 Math.abs(coord[startIdx][2] - coord[goalIdx][2]) < 3) {
+            goalIdx = Math.floor(rand() * 64);
           }
-          var start = pool[0], goal = pool[1];
-          var apart = Math.abs(start[0] - goal[0]) +
-            Math.abs(start[1] - goal[1]) + Math.abs(start[2] - goal[2]);
-          if (apart < 3) continue;
-          var wallCount = 6 + Math.floor(rand() * 4); /* 6-9 walls */
+          var rest = [];
+          for (var c = 0; c < 64; c++) {
+            if (c !== startIdx && c !== goalIdx) rest.push(c);
+          }
+          for (var i = 0; i < wallCount; i++) {
+            var j = i + Math.floor(rand() * (62 - i));
+            var tmp = rest[i]; rest[i] = rest[j]; rest[j] = tmp;
+          }
           var candidate = {
-            start: start, goal: goal,
-            walls: pool.slice(2, 2 + wallCount)
+            start: coord[startIdx].slice(),
+            goal: coord[goalIdx].slice(),
+            walls: rest.slice(0, wallCount).map(function (w) {
+              return coord[w].slice();
+            })
           };
-          var solved = solveDaily(candidate);
-          if (!solved || solved.par < 4 || solved.par > 8 ||
-              solved.reachable < 100) continue;
-          var tips = 0, repetitive = false;
-          solved.moves.forEach(function (move, idx) {
-            if (move.indexOf("tip") === 0) tips++;
-            if (idx > 1 && move === solved.moves[idx - 1] &&
-                move === solved.moves[idx - 2]) repetitive = true;
-          });
-          if (tips < 2 || tips >= solved.par || repetitive) continue;
-          var labels = solved.moves.map(function (move) {
-            return "<b>" + DAILY_MOVE_LABELS[move] + "</b>";
-          });
+          var solved = analyzeDaily(candidate);
+          if (!solved || solved.par < 3 || solved.par > 10 ||
+              solved.reachable < 80 || solved.tips < 1 ||
+              solved.spins < 1) continue;
+          var repetitive = false;
+          for (var k = 2; k < solved.moves.length; k++) {
+            if (solved.moves[k] === solved.moves[k - 1] &&
+                solved.moves[k] === solved.moves[k - 2]) repetitive = true;
+          }
+          if (repetitive) continue;
+          accepted++;
+          var diff = Math.abs(solved.score - target);
+          if (!best || diff < best.diff) {
+            best = { diff: diff, candidate: candidate, solved: solved };
+            if (diff <= DAILY_EARLY_EXIT) break;
+          }
+        }
+        if (!best) {
+          /* Practically unreachable (hundreds of candidates pass
+             the filters); fall back to a known solver-verified
+             campaign cube so the Daily is never broken. Its
+             difficulty is the campaign score of False Floor. */
+          var fallback = LEVELS[7];
           return {
-            name: "Daily Challenge",
-            tag: dateKey,
-            tier: "Medium",
-            par: solved.par,
-            start: candidate.start,
-            goal: candidate.goal,
-            walls: candidate.walls,
-            hint: "Today's solver line: " + labels.join(", ") + ".",
-            dateKey: dateKey,
-            solution: solved.moves.slice()
+            name: "Daily Challenge", tag: dateKey, tier: fallback.tier,
+            par: fallback.par, start: fallback.start, goal: fallback.goal,
+            walls: fallback.walls, hint: fallback.hint, dateKey: dateKey,
+            solution: [], difficulty: 52.0, difficultyLabel: "Medium",
+            targetDifficulty: target
           };
         }
-        /* Practically unreachable (a match lands within ~50 rolls);
-           fall back to a known solver-verified campaign cube so the
-           Daily is never broken. */
-        var fallback = LEVELS[7];
+        var labels = best.solved.moves.map(function (move) {
+          return "<b>" + DAILY_MOVE_LABELS[move] + "</b>";
+        });
+        var difficultyLabel = dailyDifficultyLabel(best.solved.score);
         return {
-          name: "Daily Challenge", tag: dateKey, tier: fallback.tier,
-          par: fallback.par, start: fallback.start, goal: fallback.goal,
-          walls: fallback.walls, hint: fallback.hint, dateKey: dateKey,
-          solution: []
+          name: "Daily Challenge",
+          tag: dateKey,
+          tier: difficultyLabel === "Expert" ? "Hard" : difficultyLabel,
+          par: best.solved.par,
+          start: best.candidate.start,
+          goal: best.candidate.goal,
+          walls: best.candidate.walls,
+          hint: "Today's solver line: " + labels.join(", ") + ".",
+          dateKey: dateKey,
+          solution: best.solved.moves.slice(),
+          difficulty: best.solved.score,
+          difficultyLabel: difficultyLabel,
+          targetDifficulty: target
         };
       }
       function dailyStars(moves, par) {
@@ -1719,9 +2071,47 @@
       }
       /* DAILY-CORE-END */
       var dailyActive = false;
+      var dailyIsArchive = false; /* playing a past day from the archive */
       var dailyDate = null;      /* date key of the Daily being played */
       var dailyDirection = "";
       var lastDailyResult = null; /* {dateKey, moves, par, stars, streak} */
+      /* Generated Daily levels are cached (memory + localStorage)
+         so the archive list and replays don't regenerate hundreds
+         of candidates every time. The cache is keyed by date and
+         versioned with the generator algorithm; a stale or corrupt
+         entry is ignored and regenerated deterministically. */
+      var dailyLevelCache = {};
+      try {
+        var parsedCache = JSON.parse(
+          storageGet("marble-maze-daily-cache") || "null");
+        if (parsedCache && parsedCache.v === 2 && parsedCache.levels) {
+          dailyLevelCache = parsedCache.levels;
+        }
+      } catch (e) { /* corrupt cache regenerates quietly */ }
+      function getDailyLevel(dateKey) {
+        var cached = dailyLevelCache[dateKey];
+        if (cached && cached.dateKey === dateKey &&
+            typeof cached.par === "number" &&
+            typeof cached.difficulty === "number" &&
+            cached.start && cached.goal && cached.walls &&
+            cached.solution) {
+          return JSON.parse(JSON.stringify(cached));
+        }
+        var level = dailyLevelForDate(dateKey);
+        dailyLevelCache[dateKey] = level;
+        var keys = Object.keys(dailyLevelCache).sort();
+        while (keys.length > 45) {
+          delete dailyLevelCache[keys.shift()];
+        }
+        storageSet("marble-maze-daily-cache",
+          JSON.stringify({ v: 2, levels: dailyLevelCache }));
+        return JSON.parse(JSON.stringify(level));
+      }
+      function dailyDateKeyDaysAgo(daysAgo) {
+        var now = new Date();
+        return dailyDateKey(new Date(
+          now.getFullYear(), now.getMonth(), now.getDate() - daysAgo));
+      }
       var dailyRecord = { streak: 0, bestStreak: 0, lastSolved: null, best: {} };
       try {
         var parsedDaily = JSON.parse(storageGet("marble-maze-daily") || "null");
@@ -1743,10 +2133,14 @@
           dailyDayNumber(dailyRecord.lastSolved);
         return gap <= 1 ? (dailyRecord.streak || 0) : 0;
       }
-      function recordDailyWin(dateKey, moves, par) {
-        var stars = dailyStars(moves, par);
+      /* Recording a win: today's Daily drives the streak exactly
+         as before; an archive (past-day) solve only updates that
+         day's best/stars and never touches streak, lastSolved or
+         bestStreak. */
+      function recordDailyWin(dateKey, moves, level, isArchive) {
+        var stars = dailyStars(moves, level.par);
         var previousBest = dailyRecord.best[dateKey];
-        if (dailyRecord.lastSolved !== dateKey) {
+        if (!isArchive && dailyRecord.lastSolved !== dateKey) {
           var gap = dailyRecord.lastSolved
             ? dailyDayNumber(dateKey) - dailyDayNumber(dailyRecord.lastSolved)
             : null;
@@ -1756,12 +2150,16 @@
         if (!previousBest || moves < previousBest.moves) {
           dailyRecord.best[dateKey] = { moves: moves, stars: stars };
         }
-        dailyRecord.bestStreak = Math.max(
-          dailyRecord.bestStreak || 0, dailyRecord.streak || 0);
+        if (!isArchive) {
+          dailyRecord.bestStreak = Math.max(
+            dailyRecord.bestStreak || 0, dailyRecord.streak || 0);
+        }
         saveDailyRecord();
         lastDailyResult = {
-          dateKey: dateKey, moves: moves, par: par, stars: stars,
-          streak: dailyRecord.streak
+          dateKey: dateKey, moves: moves, par: level.par, stars: stars,
+          streak: dailyRecord.streak, archive: !!isArchive,
+          difficulty: level.difficulty,
+          difficultyLabel: level.difficultyLabel
         };
         return lastDailyResult;
       }
@@ -1770,17 +2168,59 @@
         var btn = document.getElementById("playDaily");
         if (!el || !btn) return;
         var today = dailyDateKey();
-        var level = dailyLevelForDate(today);
+        var level = getDailyLevel(today);
         var best = dailyRecord.best[today];
         var streak = currentDailyStreak();
-        el.innerHTML = "<b>" + today + "</b> · Challenge: beat in " +
-          level.par + " turns" +
+        el.innerHTML = "<b>" + today + "</b> · Difficulty: <b>" +
+          level.difficultyLabel + " " + level.difficulty.toFixed(1) +
+          "</b> · Challenge: beat in " + level.par + " turns" +
           (best ? " · solved in " + best.moves + " " +
             "★★★".slice(0, best.stars) : " · not solved yet") +
           "<br>Streak: <b>" + streak + " 🔥</b>" +
           (dailyRecord.bestStreak
             ? " · best streak " + dailyRecord.bestStreak : "");
         btn.textContent = best ? "Replay today's Daily" : "Play today's Daily";
+        var archive = document.getElementById("dailyArchive");
+        if (archive && !archive.hidden) renderDailyArchive();
+      }
+      /* Past dailies, newest first (30 days). Rows are built a few
+         at a time so generating uncached days never freezes the
+         drawer; cached days render instantly. */
+      var archiveRenderToken = 0;
+      function renderDailyArchive() {
+        var list = document.getElementById("dailyArchiveList");
+        if (!list) return;
+        var token = ++archiveRenderToken;
+        list.innerHTML = "";
+        var daysAgo = 1;
+        function addRows() {
+          if (token !== archiveRenderToken) return;
+          for (var n = 0; n < 3 && daysAgo <= 30; n++, daysAgo++) {
+            var dateKey = dailyDateKeyDaysAgo(daysAgo);
+            var level = getDailyLevel(dateKey);
+            var best = dailyRecord.best[dateKey];
+            var row = document.createElement("button");
+            row.type = "button";
+            row.className = "archive-row";
+            row.setAttribute("data-daily-date", dateKey);
+            var status = best
+              ? "✓ " + best.moves + " " + "★★★".slice(0, best.stars)
+              : "Not solved";
+            row.setAttribute("aria-label", "Play Daily archive " + dateKey +
+              ", difficulty " + level.difficultyLabel + " " +
+              level.difficulty.toFixed(1) + ", challenge: beat in " +
+              level.par + " turns, " + status.toLowerCase());
+            row.innerHTML =
+              '<span class="archive-date">' + dateKey + "</span>" +
+              '<span class="archive-meta">' + level.difficultyLabel + " " +
+              level.difficulty.toFixed(1) + " · Challenge " + level.par +
+              "</span>" +
+              '<span class="archive-status">' + status + "</span>";
+            list.appendChild(row);
+          }
+          if (daysAgo <= 30) setTimeout(addRows, 0);
+        }
+        addRows();
       }
       /* Progress: solved marks, best moves, challenge stars and the
          last-played level, persisted beside the settings. */
@@ -1804,9 +2244,21 @@
         if (!cue) return;
         var stars = totalStars();
         if (dailyActive) {
-          cue.textContent = "Daily · 🔥" + currentDailyStreak();
-          cue.setAttribute("aria-label", "Daily challenge, streak " +
-            currentDailyStreak() + " days");
+          var diffText = LEVEL && typeof LEVEL.difficulty === "number"
+            ? LEVEL.difficultyLabel + " " + LEVEL.difficulty.toFixed(1)
+            : "";
+          if (dailyIsArchive) {
+            cue.textContent = "Archive" + (diffText ? " · " + diffText : "");
+            cue.setAttribute("aria-label", "Daily archive " + dailyDate +
+              (diffText ? ", difficulty " + diffText : "") +
+              ", archive solves do not affect your streak");
+          } else {
+            cue.textContent = "Daily" + (diffText ? " · " + diffText : "") +
+              " · 🔥" + currentDailyStreak();
+            cue.setAttribute("aria-label", "Daily challenge" +
+              (diffText ? ", difficulty " + diffText : "") + ", streak " +
+              currentDailyStreak() + " days");
+          }
         } else if (tutorialActive || levelIndex < 0) {
           cue.textContent = "★" + stars;
           cue.setAttribute("aria-label", stars + " stars earned");
@@ -2273,16 +2725,22 @@
           return;
         }
         if (dailyActive) {
-          var result = recordDailyWin(dailyDate, moveCount, LEVEL.par);
+          var result = recordDailyWin(
+            dailyDate, moveCount, LEVEL, dailyIsArchive);
           renderDailySummary();
           renderProgressCue();
           document.getElementById("winTitle").innerHTML =
-            '<span class="win-diamond" aria-hidden="true">◆</span> Daily solved!';
-          winText.textContent = dailyDate + " — solved in " + moveCount +
+            '<span class="win-diamond" aria-hidden="true">◆</span> ' +
+            (dailyIsArchive ? "Archive solved!" : "Daily solved!");
+          winText.textContent = dailyDate + " — " +
+            LEVEL.difficultyLabel + " " + LEVEL.difficulty.toFixed(1) +
+            ", solved in " + moveCount +
             (moveCount === 1 ? " move" : " moves") +
             " (challenge: beat in " + LEVEL.par + " turns) " +
-            "★★★".slice(0, result.stars) +
-            ". Streak: " + result.streak + " 🔥";
+            "★★★".slice(0, result.stars) + ". " +
+            (dailyIsArchive
+              ? "Archive solve — streak unchanged."
+              : "Streak: " + result.streak + " 🔥");
           nextLevelBtn.textContent = "Back to campaign →";
           nextLevelBtn.style.display = "";
           document.getElementById("playAgain").textContent = "Play again";
@@ -3223,25 +3681,37 @@
         startTutorial();
       });
 
-      function startDaily() {
-        dailyDate = dailyDateKey();
-        LEVEL = dailyLevelForDate(dailyDate);
+      function startDaily(dateKey) {
+        dailyDate = dateKey || dailyDateKey();
+        dailyIsArchive = dailyDate !== dailyDateKey();
+        LEVEL = getDailyLevel(dailyDate);
         dailyActive = true;
         tutorialActive = false;
         tutorialStep = 0;
         levelIndex = -2;
-        dailyDirection = "A fresh cube for " + dailyDate +
-          ". Trust the highlighted lane: solid blocks can stop you, " +
+        dailyDirection = (dailyIsArchive
+          ? "The " + dailyDate + " cube from the archive"
+          : "A fresh cube for " + dailyDate) +
+          " — difficulty " + LEVEL.difficultyLabel + " " +
+          LEVEL.difficulty.toFixed(1) + "." +
+          (dailyIsArchive
+            ? " Archive solves don't affect your streak."
+            : "") +
+          " Trust the highlighted lane: solid blocks can stop you, " +
           "faint ghosts cannot, and the way through changes which " +
           "face is the floor more than once.";
         buildWallset();
         renderTutorial();
         var tagEl = document.getElementById("levelTag");
-        tagEl.className = "level-tag tier-medium";
-        tagEl.textContent = "Daily · " + dailyDate;
+        tagEl.className = "level-tag tier-" + LEVEL.tier.toLowerCase();
+        tagEl.textContent = (dailyIsArchive ? "Archive · " : "Daily · ") +
+          dailyDate + " · " + LEVEL.difficultyLabel + " " +
+          LEVEL.difficulty.toFixed(1);
         document.getElementById("drawerLevelTag").textContent =
-          "Daily Challenge · " + dailyDate + " · streak " +
-          currentDailyStreak() + " 🔥";
+          (dailyIsArchive ? "Daily Archive · " : "Daily Challenge · ") +
+          dailyDate + " · " + LEVEL.difficultyLabel + " " +
+          LEVEL.difficulty.toFixed(1) +
+          (dailyIsArchive ? "" : " · streak " + currentDailyStreak() + " 🔥");
         document.getElementById("parVal").textContent =
           LEVEL.par + (LEVEL.par === 1 ? " turn" : " turns");
         document.getElementById("challengeStat").style.visibility = "";
@@ -3260,17 +3730,40 @@
         setDrawerOpen(false);
         startDaily();
       });
+      document.getElementById("toggleArchive").addEventListener("click", function () {
+        uiClick();
+        var archive = document.getElementById("dailyArchive");
+        var show = archive.hidden;
+        archive.hidden = !show;
+        this.setAttribute("aria-expanded", show ? "true" : "false");
+        this.textContent = show ? "Hide past dailies" : "Past dailies";
+        if (show) renderDailyArchive();
+        else archiveRenderToken++;
+      });
+      document.getElementById("dailyArchiveList").addEventListener("click", function (e) {
+        var row = e.target.closest
+          ? e.target.closest("[data-daily-date]") : null;
+        if (!row) return;
+        uiClick();
+        setDrawerOpen(false);
+        startDaily(row.getAttribute("data-daily-date"));
+      });
 
       /* Share score: native share sheet where available, clipboard
          fallback everywhere else. */
       function dailyShareText() {
         var r = lastDailyResult;
         if (!r) return "";
-        return "🟠 Marble Maze Daily " + r.dateKey + "\n" +
-          "Solved in " + r.moves + (r.moves === 1 ? " move" : " moves") +
+        /* Exactly one URL, in the text itself: navigator.share is
+           called WITHOUT a url parameter below, because WhatsApp
+           and friends append it and the link showed up twice. */
+        return "🟠 Marble³ Daily" + (r.archive ? " archive" : "") +
+          " " + r.dateKey + "\n" +
+          r.difficultyLabel + " " + r.difficulty.toFixed(1) +
+          " · Solved in " + r.moves + (r.moves === 1 ? " move" : " moves") +
           " (Challenge: beat in " + r.par + ") " +
           "★★★".slice(0, r.stars) + "\n" +
-          "Streak: " + r.streak + " 🔥\n" +
+          (r.archive ? "" : "Streak: " + r.streak + " 🔥\n") +
           "https://junkkr75.github.io/marble-maze/";
       }
       document.getElementById("shareScore").addEventListener("click", function () {
@@ -3290,9 +3783,8 @@
         }
         if (navigator.share) {
           navigator.share({
-            title: "Marble Maze Daily",
-            text: text,
-            url: "https://junkkr75.github.io/marble-maze/"
+            title: "Marble³ Daily",
+            text: text
           }).then(function () {
             status.textContent = "Shared!";
           }, function (err) {

@@ -1,4 +1,6 @@
-# Marble Maze — Tilt Cube
+# Marble³ — Tilt Cube Marble Maze
+
+**Marble³ (Marble Cubed)** — formerly Marble Maze; the repo and URL keep the old name for now.
 
 A Fez-inspired puzzle game: a 2D game with 3D mechanics. A marble sits inside a cube; rotate the cube in 90° increments and gravity changes with it — the marble rolls toward whichever face is now at the bottom, and the maze changes with the perspective.
 
@@ -43,7 +45,31 @@ Fifteen solver-verified levels in three difficulty tiers of five, ordered as a g
 
 ## Daily challenge
 
-The menu drawer has a **Daily challenge**: one fresh cube per calendar date, generated deterministically in the browser from the date (same cube for everyone that day, no server) and verified solvable by an in-JS BFS solver before it is shown. Each Daily has 6–9 walls and a Challenge of 4–8 turns (the solver-proven minimum); the staged Hint reveals the solver's line. Solving it records your best moves and stars for the day (★★★ at or under the Challenge) and builds a day streak, all persisted in `localStorage`. The win card's **Share score** button shares the date, moves, Challenge, stars, streak, and game link via the native share sheet, falling back to copying the text to the clipboard.
+The menu drawer has a **Daily challenge**: one fresh cube per calendar date, generated deterministically in the browser from the date (same cube for everyone that day, no server) and verified solvable by an in-JS BFS solver before it is shown. Solving it records your best moves and stars for the day (★★★ at or under the Challenge) and builds a day streak, all persisted in `localStorage`. The win card's **Share score** button shares the date, difficulty, moves, Challenge, stars, streak, and game link via the native share sheet, falling back to copying the text to the clipboard. (The URL lives only in the shared text — `navigator.share` is called without a `url` parameter, because WhatsApp appends it and the link showed up twice.)
+
+**Difficulty is random and evenly distributed.** Each day first draws a *target difficulty* uniformly across the full campaign range (35–75 on the detector scale below), then hundreds of seeded candidate cubes are scored with the difficulty detector and the one closest to the target is shown. So some days are Easy and some are Expert, with every band equally likely over time — Daily difficulty does not cluster around Medium. The difficulty label and score (Easy < 45, Medium < 55, Hard < 65, Expert ≥ 65) are shown in the drawer, the HUD, the win card, and the share text.
+
+**Archive.** “Past dailies” in the drawer lists the previous 30 days with each day's difficulty, Challenge, and your solved/best/stars; tap one to play it. Archive solves update that day's best only — they never affect your streak. Generated days are cached in `localStorage` (`marble-maze-daily-cache`) so the archive opens fast; the cache is versioned with the generator and stale entries regenerate deterministically.
+
+### Daily challenge (canonical algorithm)
+
+The web version is the canonical spec: any other implementation (e.g. the in-app version) must reproduce this exactly to produce the same board for the same date. The reference implementation is the `DAILY-CORE` block in `index.html`.
+
+1. **Date key**: local calendar date as `YYYY-MM-DD`.
+2. **Seed**: FNV-1a 32-bit hash of the string `"marble-cubed-daily:v2:" + dateKey` (offset basis `2166136261`, prime `16777619`, `Math.imul` arithmetic), finished with a murmur3-style avalanche finalizer (fmix32): `h ^= h>>>16; h = imul(h, 2246822507); h ^= h>>>13; h = imul(h, 3266489909); h ^= h>>>16`. The finalizer decorrelates sequential dates.
+3. **RNG**: mulberry32 seeded with that hash — state `a` starts at the seed; each draw: `a = (a + 0x6D2B79F5) >>> 0; t = a; t = imul(t ^ (t>>>15), t | 1); t ^= t + imul(t ^ (t>>>7), t | 61); return ((t ^ (t>>>14)) >>> 0) / 4294967296`.
+4. **Draw 1 — target difficulty**: `target = 35 + 40 * rand()`, uniform on [35, 75).
+5. **Candidates** are drawn from the same RNG stream, in this exact order per attempt (cells are indexed `idx = x + 4*y + 16*z`):
+   - `wallCount = 4 + floor(rand() * 8)` (4–11 walls)
+   - `startIdx = floor(rand() * 64)`
+   - `goalIdx = floor(rand() * 64)`, redrawn (one draw each) while `goalIdx == startIdx` or Manhattan distance(start, goal) < 3
+   - walls: partial Fisher–Yates over the 62 remaining cell indices in ascending order — for `i = 0..wallCount-1`: `j = i + floor(rand() * (62 - i))`, swap positions `i` and `j`; the walls are the first `wallCount` entries, in that order.
+6. **Scoring**: each candidate is analysed with the difficulty detector ported from `tools/difficulty.py` (`analyzeDaily` in `index.html`): exact game physics (free initial drop, slide along gravity in the marble's depth lane, win by passing through the goal), BFS over marble cell × 24 orientations, and the same five components and weights (length 0.30, deception 0.25, narrowness 0.20, concept load 0.15, recovery cost 0.10; same saturating curves and caps — see `tools/difficulty.py`). The port reproduces all 15 campaign scores and solutions exactly. Tie-breaks that affect the score, because metrics are measured along the reported solution: moves are tried in the order `spin_cw, spin_ccw, tip_right, tip_left, tip_up, tip_down`; BFS parents are set on first discovery; the reported solution ends at the first state in BFS discovery order at distance `par - 1` that has a winning move, using its first winning move in move order.
+7. **Quality filters**: a candidate is *accepted* only if it is solvable with Challenge (`par`, the BFS-proven minimum) between 3 and 10 turns, at least 80 reachable states, at least one tip and at least one spin in the reported solution, and no three identical consecutive solution moves.
+8. **Selection**: keep the accepted candidate minimizing `|score - target|`; a strictly smaller difference replaces the current best (first candidate wins ties). Stop early once the best difference is ≤ 0.75; otherwise stop after 1200 accepted candidates or 20000 attempts, whichever comes first. (Hard targets simply search more candidates.) If no candidate were ever accepted — practically unreachable — the Daily falls back to campaign Level 8 (False Floor, difficulty 52.0).
+9. **Derived fields**: `par` is the Challenge; the staged Hint reveals the reported solution in player language (Spin ⟳/⟲, Tip ▲▼◀▶); the difficulty score is displayed to one decimal with its label (Easy < 45, Medium < 55, Hard < 65, Expert ≥ 65).
+
+Verified over all 365 dates of 2026: every Daily is deterministic (regeneration identical), solvable, its hint replays to a win in exactly the Challenge number of moves, and scores are roughly uniform across the range (5-point bins from 35 to 75: see the commit message / test output; mean absolute distance from the day's target under 1 point).
 
 ## Solver and difficulty detector
 
@@ -88,4 +114,4 @@ The **⚙ Settings** menu (top right) toggles each of these individually — Sou
 
 ## Tech
 
-One self-contained `index.html`: HTML, CSS, vanilla JavaScript, Canvas 2D. No build step, no dependencies. Open the file in a browser or serve it from GitHub Pages.
+One self-contained `index.html`: HTML, CSS, vanilla JavaScript, Canvas 2D. No build step, no dependencies. Open the file in a browser or serve it from GitHub Pages. Social previews use `og-image.png` (1200×630, generated by `tools/make_og_image.py`) via Open Graph / Twitter Card meta tags.
