@@ -1260,7 +1260,7 @@
             dailies live in the archive above.</p>
           </div>
           <p class="how drawer-how-note">Blocks in the marble's
-            highlighted lane are solid and saturated; faint, dashed ghost blocks are in
+            highlighted lane are solid and saturated; violet, dashed ghost blocks are in
             other lanes — the marble passes right through them.</p>
 
           <h2 class="drawer-h">Controls</h2>
@@ -1581,7 +1581,7 @@
             "<b>Spin</b> swings gravity sideways — tap <b>Spin ⟳</b>." },
         { move: null, btn: "tutorialNext",
           text: "That <b>solid</b> block stopped you — it's in your lane. " +
-            "The <b>faint dashed ghosts</b> are in other lanes: " +
+            "The <b>violet dashed ghosts</b> are in other lanes: " +
             "you pass right through them." },
         { move: "tip_up", btn: "tipDown",
           text: "<b>Tip</b> brings a new face to the front, so depth " +
@@ -3129,6 +3129,14 @@
         var mView = viewCoords(marblePos, disp.basis, disp.move, disp.t);
         var laneC = Math.round(mView[2]);
 
+        /* --- Cube side faces ---
+           Depth extrudes top-right, so a back-lane marble in the
+           rightmost column projects past the front frame. Shading
+           the visible right/top faces makes that region read as
+           cube interior instead of "marble escaped" (Level 10
+           playtest). Drawn under everything else. */
+        drawSideFaces(project, disp);
+
         /* --- Lane plane: the slice physics is happening in ---
            Built in view space (fixed view depth), since local depth
            varies with orientation. */
@@ -3188,7 +3196,7 @@
         /* Walls first, then the goal ring above every block (never
            occluded), then the marble so capture stays visible. */
         items.forEach(function (it) {
-          if (it.kind === "wall") drawBlock(it.pr, cell, laneC);
+          if (it.kind === "wall") drawBlock(it.pr, cell, mView[2]);
         });
         items.forEach(function (it) {
           if (it.kind === "goal") drawGoal(it.pr, cell, now);
@@ -3260,6 +3268,35 @@
         ];
       }
 
+      function drawSideFaces(project, disp) {
+        var lo = -0.52, hi = N - 0.48;
+        var faces = [
+          /* right face (a = hi), tinted by the right face color */
+          { color: faceOf(disp.basis[0]).color, alpha: 0.13, pts: [
+            [hi, lo, lo], [hi, hi, lo], [hi, hi, hi], [hi, lo, hi]] },
+          /* top face (b = hi), tinted by the up face color */
+          { color: faceOf(disp.basis[1]).color, alpha: 0.10, pts: [
+            [lo, hi, lo], [hi, hi, lo], [hi, hi, hi], [lo, hi, hi]] }
+        ];
+        faces.forEach(function (face) {
+          ctx.beginPath();
+          face.pts.forEach(function (p, i) {
+            var pt = viewPlanePoint(disp, p[0], p[1], p[2], project);
+            if (i === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          });
+          ctx.closePath();
+          ctx.globalAlpha = face.alpha;
+          ctx.fillStyle = face.color;
+          ctx.fill();
+          ctx.globalAlpha = 0.35;
+          ctx.strokeStyle = face.color;
+          ctx.lineWidth = Math.max(1, canvas.width / 500);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        });
+      }
+
       function drawShell(project, disp, cVal, color, isFront) {
         var pts = viewPlaneCorners(disp, cVal, project);
         ctx.beginPath();
@@ -3302,41 +3339,44 @@
         ctx.closePath();
       }
 
-      function drawBlock(pr, cell, laneC) {
+      function drawBlock(pr, cell, marbleC) {
         var depthT = pr.c / (N - 1); /* 0 = back, 1 = front */
-        var inLane = Math.round(pr.c) === laneC;
-        /* Depth legibility: in-lane blocks are saturated, opaque,
-           full-size and cream-outlined; other lanes are true ghosts —
-           much fainter, smaller, desaturated, thin dashed outline,
-           no shadow and no bevel — so "pass through me" reads at a
-           glance and they never look embedded in the marble/goal. */
-        var s = cell * (inLane ? 0.94 : 0.84);
+        /* Lane proximity: 1 when the block shares the marble's
+           depth lane (solid, can stop it), 0 in another lane
+           (violet ghost, pass-through). Interpolating by proximity
+           instead of flipping at a threshold means blocks gradually
+           solidify as a rotation brings their lane to the marble,
+           rather than popping solid/grey (Level 10 playtest).
+           At rest marbleC is an integer lane, so f is exactly 0/1. */
+        var f = Math.max(0, Math.min(1, 1 - Math.abs(pr.c - marbleC)));
+        var s = cell * (0.84 + 0.10 * f);
         var x = pr.x - s / 2, y = pr.y - s / 2;
-        var light = inLane ? 34 + depthT * 16 : 70 + depthT * 8;
+        var ghostLight = 62 + depthT * 8;
+        var solidLight = 34 + depthT * 16;
+        var light = ghostLight + (solidLight - ghostLight) * f;
         ctx.shadowBlur = 0;
-        ctx.globalAlpha = inLane ? 1 : 0.15 + depthT * 0.08;
+        ctx.globalAlpha = (0.30 + depthT * 0.10) * (1 - f) + f;
         var grad = ctx.createLinearGradient(x, y, x, y + s);
-        if (inLane) {
-          grad.addColorStop(0, "hsl(252, 58%, " + (light + 13) + "%)");
-          grad.addColorStop(1, "hsl(252, 62%, " + light + "%)");
-        } else {
-          grad.addColorStop(0, "hsl(252, 8%, " + (light + 6) + "%)");
-          grad.addColorStop(1, "hsl(252, 6%, " + light + "%)");
-        }
+        grad.addColorStop(0, "hsl(252, " + (55 + 3 * f) + "%, " +
+          (light + 8 + 5 * f) + "%)");
+        grad.addColorStop(1, "hsl(252, " + (50 + 12 * f) + "%, " +
+          light + "%)");
         roundRectPath(x, y, s, s, s * 0.14);
         ctx.fillStyle = grad;
         ctx.fill();
-        ctx.setLineDash(inLane ? [] : [cell * 0.06, cell * 0.055]);
-        ctx.strokeStyle = inLane ? "rgba(255,240,214,0.95)" : "rgba(150,140,180,0.55)";
-        ctx.lineWidth = inLane ? Math.max(2, cell * 0.035) : Math.max(1, cell * 0.014);
+        ctx.setLineDash(f > 0.5 ? [] : [cell * 0.06, cell * 0.055]);
+        ctx.strokeStyle = f > 0.5
+          ? "rgba(255,240,214," + (0.55 + 0.40 * f) + ")"
+          : "rgba(196,181,253,0.85)";
+        ctx.lineWidth = Math.max(1.5, cell * (0.02 + 0.015 * f));
         ctx.stroke();
         ctx.setLineDash([]);
-        if (inLane) {
-          /* top bevel highlight — solid blocks only; ghosts stay flat */
+        if (f > 0.02) {
+          /* top bevel highlight fades in as the block solidifies */
           ctx.beginPath();
           ctx.moveTo(x + s * 0.1, y + s * 0.09);
           ctx.lineTo(x + s * 0.9, y + s * 0.09);
-          ctx.strokeStyle = "rgba(255,255,255,0.45)";
+          ctx.strokeStyle = "rgba(255,255,255," + (0.45 * f) + ")";
           ctx.stroke();
         }
         ctx.globalAlpha = 1;
@@ -3699,7 +3739,7 @@
             ? " Archive solves don't affect your streak."
             : "") +
           " Trust the highlighted lane: solid blocks can stop you, " +
-          "faint ghosts cannot, and the way through changes which " +
+          "violet ghosts cannot, and the way through changes which " +
           "face is the floor more than once.";
         buildWallset();
         renderTutorial();
