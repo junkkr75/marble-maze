@@ -378,6 +378,12 @@
         white-space: nowrap;
       }
       .fs-controls button[data-fs-action="exit"] { flex: 0 0 54px; }
+      /* "Reveal solution" is longer than the other bar labels. */
+      .fs-controls button[data-fs-action="hint"] {
+        flex: 1.4;
+        white-space: normal;
+        line-height: 1.15;
+      }
       /* Backdrop blur over a full-screen canvas is expensive on
          mobile GPUs. */
       .stage-card.is-fullscreen .win-banner {
@@ -690,6 +696,7 @@
         padding-top: 12px;
       }
       .util-row button { flex: 1; padding: 8px 10px; min-height: 44px; }
+      .util-row #hintBtn { flex: 1.35; }
 
       /* "How it works" is reference material, not a wall of text:
          a single tidy row until the player asks for it. */
@@ -1009,7 +1016,7 @@
             <span class="chip"><span class="dot" id="downDot"></span><span class="chip-label">Down</span><span id="downName">Gold</span></span>
             <span class="gravity-note">Gravity always pulls down the front face.</span>
           </div>
-          <div class="hint-bar" id="hintBar"></div>
+          <div class="hint-bar" id="hintBar" role="status" aria-live="polite"></div>
           <!-- Revealed only in fullscreen (the stage is the fullscreen
                element, so page controls are unreachable there). -->
           <nav class="fs-controls" aria-label="Full screen controls">
@@ -1017,7 +1024,7 @@
             <button type="button" data-fs-action="spin-cw" aria-label="Spin cube clockwise">Spin ⟳</button>
             <button type="button" data-fs-action="undo">↩ Undo</button>
             <button type="button" data-fs-action="reset">↺ Reset</button>
-            <button type="button" data-fs-action="hint">Hint</button>
+            <button type="button" data-fs-action="hint" aria-controls="hintBar" aria-expanded="false">Hint</button>
             <button type="button" data-fs-action="exit" aria-label="Exit full screen" title="Exit full screen (Esc)">⤡</button>
           </nav>
         </section>
@@ -1054,7 +1061,7 @@
             <div class="util-row">
               <button id="undoBtn" type="button">↩ Undo</button>
               <button id="resetBtn" type="button">↺ Reset</button>
-              <button id="hintBtn" type="button">Hint</button>
+              <button id="hintBtn" type="button" aria-controls="hintBar" aria-expanded="false">Hint</button>
             </div>
             <p class="touch-hint">Swipe on the cube to tip · two-finger twist to spin</p>
             <p class="keys">
@@ -1796,8 +1803,52 @@
         burstConfetti();
       }
 
+      /* Progressive hint: the stored hint text is the full solution
+         line, so reveal it in stages — stage 1 shows only the first
+         move, stage 2 the whole line, stage 3 hides it again. One
+         shared state drives both the page button and the fullscreen
+         bar button, so their labels always agree. */
+      var hintStage = 0;
+      var hintBarEl = document.getElementById("hintBar");
+      var hintBtnEl = document.getElementById("hintBtn");
+      var fsHintBtnEl = document.querySelector('[data-fs-action="hint"]');
+      function firstHintMove() {
+        /* First solver move named in the hint text; skips bolded
+           prose like "front lane" / "depth corridor". */
+        var m = LEVEL.hint.match(/<b>(Spin [⟳⟲]|Tip [▲▼◀▶])<\/b>/);
+        return m ? m[1] : null;
+      }
+      function renderHint() {
+        var labels = ["Hint", "Reveal solution", "Hide hint"];
+        if (hintStage === 1) {
+          var first = firstHintMove();
+          hintBarEl.innerHTML = first
+            ? "Hint: start with <b>" + first + "</b>."
+            : LEVEL.hint;
+        } else if (hintStage === 2) {
+          hintBarEl.innerHTML = LEVEL.hint;
+        }
+        var shown = hintStage > 0;
+        hintBarEl.classList.toggle("show", shown);
+        [hintBtnEl, fsHintBtnEl].forEach(function (btn) {
+          if (!btn) return;
+          btn.textContent = labels[hintStage];
+          btn.classList.toggle("flash", shown);
+          btn.setAttribute("aria-expanded", shown ? "true" : "false");
+        });
+      }
+      function resetHint() {
+        hintStage = 0;
+        renderHint();
+      }
+      function advanceHint() {
+        hintStage = (hintStage + 1) % 3;
+        renderHint();
+      }
+
       function reset() {
         resetGen++;
+        resetHint();
         anim = null; slideAnim = null;
         basis = IDENTITY.map(function (v) { return v.slice(); });
         marbleCell = LEVEL.start.slice();
@@ -1835,8 +1886,6 @@
          label (name, par, hint, selector state), then run the normal
          reset so the move counter, undo stack and win banner all
          start clean for the new level. */
-      var hintBarEl = document.getElementById("hintBar");
-      var hintBtnEl = document.getElementById("hintBtn");
       function setLevel(i) {
         if (i < 0 || i >= LEVELS.length) return;
         levelIndex = i;
@@ -1860,11 +1909,6 @@
         }
         document.getElementById("parVal").textContent =
           LEVEL.par + (LEVEL.par === 1 ? " turn" : " turns");
-        hintBarEl.innerHTML = LEVEL.hint;
-        hintBarEl.classList.remove("show");
-        hintBtnEl.classList.remove("flash");
-        var fsHintBtnEl = document.querySelector('[data-fs-action="hint"]');
-        if (fsHintBtnEl) fsHintBtnEl.classList.remove("flash");
         var btns = document.querySelectorAll(".lvl-btn");
         for (var b = 0; b < btns.length; b++) {
           var active = Number(btns[b].getAttribute("data-level")) === i;
@@ -2549,17 +2593,11 @@
           });
         })(lvlBtns[li]);
       }
-      var hintBar = document.getElementById("hintBar");
-      var hintBtn = document.getElementById("hintBtn");
-      var fsHintBtn = document.querySelector('[data-fs-action="hint"]');
       function toggleHint() {
         uiClick();
-        hintBar.classList.toggle("show");
-        var shown = hintBar.classList.contains("show");
-        hintBtn.classList.toggle("flash", shown);
-        if (fsHintBtn) fsHintBtn.classList.toggle("flash", shown);
+        advanceHint();
       }
-      hintBtn.addEventListener("click", toggleHint);
+      hintBtnEl.addEventListener("click", toggleHint);
 
       /* Fullscreen control bar (inside the stage, shown only in
          fullscreen): same actions as the page controls, no
