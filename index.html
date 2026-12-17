@@ -302,7 +302,8 @@
         padding: 14px 16px 20px;
       }
       .wrap.is-fullscreen .level-picker { display: none; }
-      .wrap.is-fullscreen .side .ctl-card:first-child { display: none; }
+      .wrap.is-fullscreen .how-card,
+      .wrap.is-fullscreen .keys { display: none; }
       .wrap.is-fullscreen .layout { justify-content: center; }
       .wrap.is-fullscreen .stage-card {
         flex: 0 1 min(680px, calc(100vh - 150px), 94vw);
@@ -499,14 +500,42 @@
       }
       .ctl-card p.how:last-child { margin-bottom: 0; }
 
-      .spin-row { display: flex; gap: 10px; }
-      .spin-row button { flex: 1; font-size: 1.02rem; padding: 12px 14px; }
+      /* One tight control cluster: spin, tip and utilities share a
+         card instead of each claiming a cavernous one. */
+      .controls-card { padding: 14px; }
+      .ctl-label {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 0 0 8px;
+      }
+      .ctl-label h2 { margin: 0; }
+      .ctl-label span {
+        font-family: var(--font-serif);
+        font-style: italic;
+        font-size: 0.82rem;
+        color: var(--ink-dim);
+        text-align: right;
+      }
+      .ctl-divider {
+        border-top: 1.5px dashed var(--panel-edge);
+        margin: 12px 0;
+      }
+
+      .spin-row { display: flex; gap: 8px; }
+      .spin-row button {
+        flex: 1;
+        font-size: 1rem;
+        padding: 8px 12px;
+        min-height: 44px;
+      }
 
       .tip-pad {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 9px;
-        max-width: 240px;
+        gap: 7px;
+        max-width: 188px;
         margin: 0 auto;
       }
       .tip-pad .pad-center {
@@ -521,15 +550,16 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 40px; height: 40px;
+        width: 32px; height: 32px;
         border: 1.5px dashed var(--btn-edge);
         border-radius: 50%;
       }
       .tip-pad button {
-        font-size: 1.2rem;
+        font-size: 1.1rem;
         color: var(--accent);
-        padding: 12px 8px;
-        border-radius: 16px;
+        padding: 5px 8px;
+        min-height: 44px;
+        border-radius: 14px;
       }
 
       /* Tactile buttons: a real bottom edge that compresses on press,
@@ -579,8 +609,64 @@
         color: var(--accent-ink);
       }
 
-      .util-row { display: flex; gap: 10px; flex-wrap: wrap; }
-      .util-row button { flex: 1; }
+      .util-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        border-top: 1.5px dashed var(--panel-edge);
+        margin-top: 12px;
+        padding-top: 12px;
+      }
+      .util-row button { flex: 1; padding: 8px 10px; min-height: 44px; }
+
+      /* "How it works" is reference material, not a wall of text:
+         a single tidy row until the player asks for it. */
+      .how-card { padding: 0; overflow: hidden; }
+      .how-card summary {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 10px 16px;
+        cursor: pointer;
+        list-style: none;
+        font-family: var(--font-display);
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: var(--ink-dim);
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .how-card summary::-webkit-details-marker { display: none; }
+      .how-card summary::before {
+        content: "";
+        width: 8px; height: 8px;
+        flex: none;
+        background: var(--accent);
+        transform: rotate(45deg);
+        border-radius: 2px;
+      }
+      .how-card summary::after {
+        content: "+";
+        margin-left: auto;
+        font-size: 1.05rem;
+        line-height: 1;
+        color: var(--accent);
+      }
+      .how-card[open] summary::after { content: "−"; }
+      .how-card summary:focus-visible {
+        outline: 2.5px solid var(--accent);
+        outline-offset: -2.5px;
+      }
+      @media (hover: hover) {
+        .how-card summary:hover { color: var(--ink); }
+      }
+      .how-body {
+        border-top: 1.5px dashed var(--panel-edge);
+        padding: 12px 16px 14px;
+      }
 
       /* ---------- Level picker: a puzzle-book index ---------- */
       .level-picker {
@@ -696,9 +782,25 @@
       .hint-bar.show { display: block; }
 
       .keys {
-        font-size: 0.82rem;
+        margin: 10px 0 0;
+        font-size: 0.78rem;
         color: var(--ink-dim);
-        line-height: 1.65;
+        line-height: 1.6;
+      }
+      .touch-hint {
+        display: none;
+        margin: 10px 0 0;
+        text-align: center;
+        font-family: var(--font-serif);
+        font-style: italic;
+        font-size: 0.88rem;
+        color: var(--ink-dim);
+      }
+      /* Keyboard help is furniture for keyboards. On touch devices
+         it collapses to the one gesture line that matters there. */
+      @media (pointer: coarse) {
+        .keys { display: none; }
+        .touch-hint { display: block; }
       }
       kbd {
         font-family: inherit;
@@ -774,12 +876,18 @@
         .readout { margin-top: 8px; gap: 6px; }
         .chip { padding: 3px 9px; font-size: 0.78rem; }
         .gravity-note { margin-left: 0; font-size: 0.8rem; }
-        .side { gap: 12px; }
+        .side { gap: 10px; }
         .ctl-card { padding: 12px; border-radius: 16px; }
+        .controls-card { padding: 12px; }
         .ctl-card h2 { margin-bottom: 9px; }
-        /* Controls first on phones; the explainer goes last. */
-        .side .ctl-card:first-child { order: 4; }
-        .tip-pad { max-width: 216px; }
+        .ctl-label { margin-bottom: 7px; }
+        .ctl-label h2 { margin-bottom: 0; }
+        .ctl-divider { margin: 10px 0; }
+        .util-row { margin-top: 10px; padding-top: 10px; }
+        .tip-pad { max-width: 180px; }
+        .how-card { padding: 0; }
+        .how-card summary { padding: 8px 14px; }
+        .how-body { padding: 10px 14px 12px; }
         .win-card { padding: 20px 18px; }
       }
     </style>
@@ -860,30 +968,22 @@
         </section>
 
         <aside class="side">
-          <section class="ctl-card">
-            <h2>How it works</h2>
-            <p class="how">The marble lives in a real 3D cube. Physics is 2D on the
-              <b>front face</b> — the marble only rolls within its own <b>depth lane</b>
-              (the highlighted slice), and only blocks in that same lane can stop it.</p>
-            <p class="how"><b>Spin</b> turns the cube in its plane, swinging gravity
-              sideways. <b>Tip</b> brings a new face to the front — a corridor that ran
-              away from you can become the floor the marble falls along.</p>
-            <p class="how">Each level's <b>Challenge</b> is the number to beat —
-              solve it in that many turns or fewer (for example,
-              “Challenge: beat in 3 turns”) to earn the badge.</p>
-          </section>
-
-          <section class="ctl-card">
-            <h2>Spin — same face, new gravity</h2>
+          <section class="ctl-card controls-card" aria-label="Controls">
+            <div class="ctl-label">
+              <h2>Spin</h2>
+              <span>same face, new gravity</span>
+            </div>
             <div class="spin-row">
               <button id="spinCcw" type="button" aria-label="Spin cube counterclockwise">⟲ Spin</button>
               <button id="spinCw" type="button" aria-label="Spin cube clockwise">Spin ⟳</button>
             </div>
-            <p class="keys" style="margin: 10px 0 0;">On the cube: twist with two fingers to spin.</p>
-          </section>
 
-          <section class="ctl-card">
-            <h2>Tip — bring a new face front</h2>
+            <div class="ctl-divider" aria-hidden="true"></div>
+
+            <div class="ctl-label">
+              <h2>Tip</h2>
+              <span>bring a new face front</span>
+            </div>
             <div class="tip-pad">
               <span></span>
               <button id="tipUp" type="button" aria-label="Pull cube up, like swiping up; bottom face comes to front">▲</button>
@@ -895,25 +995,37 @@
               <button id="tipDown" type="button" aria-label="Pull cube down, like swiping down; top face comes to front">▼</button>
               <span></span>
             </div>
-          </section>
 
-          <section class="ctl-card">
             <div class="util-row">
               <button id="undoBtn" type="button">↩ Undo</button>
               <button id="resetBtn" type="button">↺ Reset</button>
               <button id="hintBtn" type="button">Hint</button>
             </div>
-            <p class="keys" style="margin: 12px 0 0;">
+            <p class="touch-hint">Swipe on the cube to tip · two-finger twist to spin</p>
+            <p class="keys">
               Keys: <kbd>Q</kbd>/<kbd>E</kbd> spin · <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> or
               <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> tip · <kbd>R</kbd> reset · <kbd>U</kbd> undo ·
-              <kbd>1</kbd>–<kbd>9</kbd><kbd>0</kbd> switch to levels 1–10 ·
-              <kbd>[</kbd><kbd>]</kbd> previous/next level · <kbd>F</kbd> full screen.
-              The tip arrows and keys pull the cube in that direction, exactly
-              like swiping or dragging on the cube with a finger or mouse —
-              press <kbd>→</kbd>, swipe right, or drag right and the front face
-              follows right. Twist with two fingers on the cube to spin it.
+              <kbd>1</kbd>–<kbd>9</kbd><kbd>0</kbd> levels 1–10 ·
+              <kbd>[</kbd><kbd>]</kbd> prev/next level · <kbd>F</kbd> full screen.
+              Arrows, keys, swipe and drag all pull the cube the same way:
+              go right and the front face follows right.
             </p>
           </section>
+
+          <details class="ctl-card how-card">
+            <summary>How it works</summary>
+            <div class="how-body">
+              <p class="how">The marble lives in a real 3D cube. Physics is 2D on the
+                <b>front face</b> — the marble only rolls within its own <b>depth lane</b>
+                (the highlighted slice), and only blocks in that same lane can stop it.</p>
+              <p class="how"><b>Spin</b> turns the cube in its plane, swinging gravity
+                sideways. <b>Tip</b> brings a new face to the front — a corridor that ran
+                away from you can become the floor the marble falls along.</p>
+              <p class="how">Each level's <b>Challenge</b> is the number to beat —
+                solve it in that many turns or fewer (for example,
+                “Challenge: beat in 3 turns”) to earn the badge.</p>
+            </div>
+          </details>
         </aside>
       </div>
     </div>
