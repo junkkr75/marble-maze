@@ -164,6 +164,53 @@
         padding: 6px 14px;
         font-size: 0.9rem;
       }
+      button[hidden] { display: none; }
+
+      /* Fullscreen: the whole app (.wrap) goes fullscreen so the header
+         (settings + this toggle), canvas, spin/tip pad and undo all stay
+         reachable. The level picker and how-it-works card hide to give
+         the canvas room; level switching still works via keys and the
+         win banner's Next level button. The .is-fullscreen class is
+         synced from fullscreenchange in JS (works for the webkit
+         prefixed API too, where :fullscreen selectors may not). */
+      .wrap:fullscreen, .wrap:-webkit-full-screen {
+        background: var(--bg);
+      }
+      .wrap.is-fullscreen {
+        max-width: none;
+        width: 100%;
+        height: 100%;
+        overflow-y: auto;
+        background: var(--bg);
+        padding: 14px 16px 20px;
+      }
+      .wrap.is-fullscreen .level-picker { display: none; }
+      .wrap.is-fullscreen .side .ctl-card:first-child { display: none; }
+      .wrap.is-fullscreen .layout { justify-content: center; }
+      .wrap.is-fullscreen .stage-card {
+        flex: 0 1 min(680px, calc(100vh - 150px), 94vw);
+        flex: 0 1 min(680px, calc(100dvh - 150px), 94vw);
+        min-width: min(300px, 94vw);
+        max-width: min(680px, 94vw);
+      }
+      .wrap.is-fullscreen .side { flex: 0 1 300px; }
+      @media (max-width: 760px) {
+        .wrap.is-fullscreen .stage-card {
+          flex-basis: min(94vw, calc(100vh - 240px));
+          flex-basis: min(94vw, calc(100dvh - 240px));
+        }
+        .wrap.is-fullscreen .side { flex: 1 1 250px; }
+      }
+      @media (max-height: 560px) {
+        .wrap.is-fullscreen header.top { margin-bottom: 8px; }
+        .wrap.is-fullscreen .level-tag { display: none; }
+        .wrap.is-fullscreen .stage-card {
+          flex-basis: min(680px, calc(100vh - 96px), 94vw);
+          flex-basis: min(680px, calc(100dvh - 96px), 94vw);
+        }
+        .wrap.is-fullscreen .side { gap: 10px; }
+        .wrap.is-fullscreen .ctl-card { padding: 12px; }
+      }
       .settings-wrap { position: relative; }
       .settings-panel {
         position: absolute;
@@ -424,13 +471,56 @@
       }
 
       @media (max-width: 640px) {
-        .stage-card { max-width: none; }
-        .gravity-note { margin-left: 0; }
+        /* Compact phone layout: header, a three-row numbered level
+           picker, the canvas and the main controls should all be
+           reachable with little or no scrolling. Level names hide
+           here (the header already shows name/tag/par); each button
+           keeps a >=44px tap target with number + tiny par. */
+        .wrap { padding: 10px 10px 18px; }
+        header.top { gap: 6px 10px; margin-bottom: 10px; }
+        header.top h1 { font-size: 1.18rem; }
+        .level-tag { order: 3; flex: 1 1 100%; font-size: 0.78rem; }
+        .stats { gap: 6px; }
+        .stat { padding: 5px 10px; font-size: 0.82rem; }
+        button.sound-toggle { padding: 5px 10px; font-size: 0.82rem; }
+        .fs-label { display: none; }
+        .level-picker { gap: 6px; margin-bottom: 10px; }
+        .tier-group { flex-wrap: nowrap; gap: 6px; }
+        .tier-label {
+          flex: 0 0 42px;
+          font-size: 0.62rem;
+          letter-spacing: 0.04em;
+          line-height: 1.15;
+        }
+        .level-picker button {
+          flex: 1 1 0;
+          min-width: 0;
+          min-height: 44px;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 0;
+          padding: 4px 2px;
+          font-size: 0.98rem;
+          line-height: 1.15;
+        }
+        .level-picker button .lvl-name { display: none; }
+        .level-picker button .lvl-par { font-size: 0.64rem; line-height: 1.1; }
+        .layout { gap: 12px; }
+        .stage-card { max-width: none; padding: 10px; }
+        .readout { margin-top: 8px; gap: 6px; }
+        .chip { padding: 4px 9px; font-size: 0.78rem; }
+        .gravity-note { margin-left: 0; font-size: 0.78rem; }
+        .side { gap: 12px; }
+        .ctl-card { padding: 12px; }
+        /* Controls first on phones; the explainer goes last. */
+        .side .ctl-card:first-child { order: 4; }
+        .tip-pad { max-width: 216px; }
       }
     </style>
   </head>
   <body>
-    <div class="wrap">
+    <div class="wrap" id="appWrap">
       <header class="top">
         <h1>Marble Maze</h1>
         <span class="level-tag" id="levelTag">Level 1 of 15 · Easy · “First Tilt” — a marble in a glass cube</span>
@@ -449,33 +539,34 @@
               <label class="setting-row"><span>Visual effects<small>Face flash and goal glow</small></span><input type="checkbox" data-setting="visual"></label>
             </div>
           </span>
+          <button class="sound-toggle" id="fullscreenBtn" type="button" aria-label="Enter full screen" aria-pressed="false" title="Full screen (F)"><span id="fullscreenIcon" aria-hidden="true">⛶</span><span class="fs-label"> Full screen</span></button>
         </div>
       </header>
 
       <nav class="level-picker" aria-label="Choose a level">
         <div class="tier-group" role="group" aria-label="Easy levels">
           <span class="tier-label">Easy</span>
-          <button type="button" class="lvl-btn active" data-level="0">1 · First Tilt <span class="lvl-par">Par 3</span></button>
-          <button type="button" class="lvl-btn" data-level="1">2 · Sideways Rain <span class="lvl-par">Par 4</span></button>
-          <button type="button" class="lvl-btn" data-level="2">3 · Lane Change <span class="lvl-par">Par 2</span></button>
-          <button type="button" class="lvl-btn" data-level="3">4 · Glass Staircase <span class="lvl-par">Par 5</span></button>
-          <button type="button" class="lvl-btn" data-level="4">5 · The Long Way Down <span class="lvl-par">Par 4</span></button>
+          <button type="button" class="lvl-btn active" data-level="0"><span class="lvl-num">1</span><span class="lvl-name">· First Tilt</span> <span class="lvl-par">Par 3</span></button>
+          <button type="button" class="lvl-btn" data-level="1"><span class="lvl-num">2</span><span class="lvl-name">· Sideways Rain</span> <span class="lvl-par">Par 4</span></button>
+          <button type="button" class="lvl-btn" data-level="2"><span class="lvl-num">3</span><span class="lvl-name">· Lane Change</span> <span class="lvl-par">Par 2</span></button>
+          <button type="button" class="lvl-btn" data-level="3"><span class="lvl-num">4</span><span class="lvl-name">· Glass Staircase</span> <span class="lvl-par">Par 5</span></button>
+          <button type="button" class="lvl-btn" data-level="4"><span class="lvl-num">5</span><span class="lvl-name">· The Long Way Down</span> <span class="lvl-par">Par 4</span></button>
         </div>
         <div class="tier-group" role="group" aria-label="Medium levels">
           <span class="tier-label">Medium</span>
-          <button type="button" class="lvl-btn" data-level="5">6 · Pocket Change <span class="lvl-par">Par 4</span></button>
-          <button type="button" class="lvl-btn" data-level="6">7 · Wrong Lane <span class="lvl-par">Par 6</span></button>
-          <button type="button" class="lvl-btn" data-level="7">8 · False Floor <span class="lvl-par">Par 5</span></button>
-          <button type="button" class="lvl-btn" data-level="8">9 · Ceiling Fan <span class="lvl-par">Par 7</span></button>
-          <button type="button" class="lvl-btn" data-level="9">10 · Back Door <span class="lvl-par">Par 6</span></button>
+          <button type="button" class="lvl-btn" data-level="5"><span class="lvl-num">6</span><span class="lvl-name">· Pocket Change</span> <span class="lvl-par">Par 4</span></button>
+          <button type="button" class="lvl-btn" data-level="6"><span class="lvl-num">7</span><span class="lvl-name">· Wrong Lane</span> <span class="lvl-par">Par 6</span></button>
+          <button type="button" class="lvl-btn" data-level="7"><span class="lvl-num">8</span><span class="lvl-name">· False Floor</span> <span class="lvl-par">Par 5</span></button>
+          <button type="button" class="lvl-btn" data-level="8"><span class="lvl-num">9</span><span class="lvl-name">· Ceiling Fan</span> <span class="lvl-par">Par 7</span></button>
+          <button type="button" class="lvl-btn" data-level="9"><span class="lvl-num">10</span><span class="lvl-name">· Back Door</span> <span class="lvl-par">Par 6</span></button>
         </div>
         <div class="tier-group" role="group" aria-label="Hard levels">
           <span class="tier-label">Hard</span>
-          <button type="button" class="lvl-btn" data-level="10">11 · Blind Spot <span class="lvl-par">Par 6</span></button>
-          <button type="button" class="lvl-btn" data-level="11">12 · Around the Corner <span class="lvl-par">Par 7</span></button>
-          <button type="button" class="lvl-btn" data-level="12">13 · The Shaft <span class="lvl-par">Par 9</span></button>
-          <button type="button" class="lvl-btn" data-level="13">14 · No Floor <span class="lvl-par">Par 10</span></button>
-          <button type="button" class="lvl-btn" data-level="14">15 · Event Horizon <span class="lvl-par">Par 10</span></button>
+          <button type="button" class="lvl-btn" data-level="10"><span class="lvl-num">11</span><span class="lvl-name">· Blind Spot</span> <span class="lvl-par">Par 6</span></button>
+          <button type="button" class="lvl-btn" data-level="11"><span class="lvl-num">12</span><span class="lvl-name">· Around the Corner</span> <span class="lvl-par">Par 7</span></button>
+          <button type="button" class="lvl-btn" data-level="12"><span class="lvl-num">13</span><span class="lvl-name">· The Shaft</span> <span class="lvl-par">Par 9</span></button>
+          <button type="button" class="lvl-btn" data-level="13"><span class="lvl-num">14</span><span class="lvl-name">· No Floor</span> <span class="lvl-par">Par 10</span></button>
+          <button type="button" class="lvl-btn" data-level="14"><span class="lvl-num">15</span><span class="lvl-name">· Event Horizon</span> <span class="lvl-par">Par 10</span></button>
         </div>
       </nav>
 
@@ -548,7 +639,7 @@
               Keys: <kbd>Q</kbd>/<kbd>E</kbd> spin · <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> or
               <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> tip · <kbd>R</kbd> reset · <kbd>U</kbd> undo ·
               <kbd>1</kbd>–<kbd>9</kbd><kbd>0</kbd> switch to levels 1–10 ·
-              <kbd>[</kbd><kbd>]</kbd> previous/next level.
+              <kbd>[</kbd><kbd>]</kbd> previous/next level · <kbd>F</kbd> full screen.
               The tip arrows and keys pull the cube in that direction, exactly
               like swiping or dragging on the cube with a finger or mouse —
               press <kbd>→</kbd>, swipe right, or drag right and the front face
@@ -1294,11 +1385,21 @@
       function fitCanvas() {
         var rect = canvas.getBoundingClientRect();
         var dpr = window.devicePixelRatio || 1;
-        var size = Math.max(200, Math.round(rect.width));
-        canvas.width = size * dpr;
-        canvas.height = size * dpr;
+        /* Square canvas: size from the smaller CSS dimension so the
+           aspect ratio is preserved, and back it with device pixels
+           so it stays crisp at any size (incl. fullscreen). */
+        var cssSize = Math.min(rect.width, rect.height || rect.width);
+        var size = Math.max(200, Math.round(cssSize));
+        var backing = Math.round(size * dpr);
+        if (canvas.width !== backing || canvas.height !== backing) {
+          canvas.width = backing;
+          canvas.height = backing;
+        }
       }
       window.addEventListener("resize", fitCanvas);
+      window.addEventListener("orientationchange", function () {
+        setTimeout(fitCanvas, 60);
+      });
 
       function draw(now) {
         var W = canvas.width;
@@ -1714,6 +1815,71 @@
       });
       syncSettingsUI();
 
+      /* ---------------- Fullscreen ----------------
+         The whole app container goes fullscreen, so the header
+         (settings menu + this toggle), the canvas, spin/tip pad and
+         undo/reset/hint all stay reachable; CSS hides the level
+         picker and how-it-works card in fullscreen to give the
+         canvas room. Esc exits natively. */
+      var appWrap = document.getElementById("appWrap");
+      var fullscreenBtn = document.getElementById("fullscreenBtn");
+      var fullscreenIcon = document.getElementById("fullscreenIcon");
+      function fullscreenElement() {
+        return document.fullscreenElement || document.webkitFullscreenElement || null;
+      }
+      var fullscreenSupported = !!(
+        appWrap &&
+        (appWrap.requestFullscreen || appWrap.webkitRequestFullscreen) &&
+        document.fullscreenEnabled !== false &&
+        document.webkitFullscreenEnabled !== false
+      );
+      function syncFullscreenUI() {
+        var active = !!fullscreenElement();
+        appWrap.classList.toggle("is-fullscreen", active);
+        fullscreenBtn.setAttribute("aria-pressed", active ? "true" : "false");
+        fullscreenBtn.setAttribute("aria-label", active ? "Exit full screen" : "Enter full screen");
+        fullscreenBtn.title = active ? "Exit full screen (Esc)" : "Full screen (F)";
+        fullscreenIcon.textContent = active ? "⤡" : "⛶";
+        /* Layout settles a frame or two after the change (mobile
+           browser chrome especially): refit now and shortly after,
+           and redraw immediately so there's no blurry/stretched frame. */
+        requestAnimationFrame(function () {
+          fitCanvas();
+          draw(performance.now());
+        });
+        setTimeout(function () {
+          fitCanvas();
+          draw(performance.now());
+        }, 80);
+      }
+      function toggleFullscreen() {
+        if (!fullscreenSupported) return;
+        uiClick();
+        try {
+          var result;
+          if (fullscreenElement()) {
+            var exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (exit) result = exit.call(document);
+          } else {
+            var request = appWrap.requestFullscreen || appWrap.webkitRequestFullscreen;
+            result = request.call(appWrap);
+          }
+          if (result && typeof result.catch === "function") {
+            result.catch(function () { syncFullscreenUI(); });
+          }
+        } catch (err) {
+          syncFullscreenUI();
+        }
+      }
+      if (!fullscreenSupported) {
+        fullscreenBtn.hidden = true;
+      } else {
+        fullscreenBtn.addEventListener("click", toggleFullscreen);
+        document.addEventListener("fullscreenchange", syncFullscreenUI);
+        document.addEventListener("webkitfullscreenchange", syncFullscreenUI);
+        syncFullscreenUI();
+      }
+
       /* ---------------- Input ---------------- */
       function bind(id, move) {
         document.getElementById(id).addEventListener("click", function () { doMove(move); });
@@ -1770,6 +1936,7 @@
         else if (k === "0") setLevel(9);
         else if (k === "[") setLevel(levelIndex - 1);
         else if (k === "]") setLevel(levelIndex + 1);
+        else if (k === "f" && !e.metaKey && !e.ctrlKey && !e.altKey) toggleFullscreen();
       });
 
       /* Gestures on the cube:

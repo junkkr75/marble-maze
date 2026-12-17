@@ -16,8 +16,9 @@ All tip inputs use the same pull-the-cube mapping: input right = the front face 
 
 - **Touch:** swipe to tip, two-finger twist to spin
 - **Mouse:** drag to tip
-- **Keyboard:** arrow keys / WASD to tip, Q/E to spin, 1–9/0 to pick levels 1–10, [ ] for previous/next level
+- **Keyboard:** arrow keys / WASD to tip, Q/E to spin, 1–9/0 to pick levels 1–10, [ ] for previous/next level, F for full screen
 - On-screen tip pad and spin buttons work too
+- **Full screen:** the ⛶ button (top right, or F) expands the whole game — canvas and controls — to fill the screen; tap again or press Esc to exit. Hidden automatically where the Fullscreen API isn't available.
 
 ## Levels
 
