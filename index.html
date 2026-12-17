@@ -10,84 +10,171 @@
       button, [role="button"] { min-height: 2.75rem; }
       body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
 
+      /* ---- Playful intelligence: a puzzle book you can tilt ----
+         Warm paper, deep indigo ink, one confident teal accent, and
+         curated tier colors (sage / marigold / plum). Geometric type,
+         small-caps labels, tactile buttons with real depth. The cube
+         is the hero; everything else is quiet, precise furniture. */
       :root {
-        --bg: #edf0f5;
-        --panel: #ffffff;
-        --panel-edge: #d4dae4;
-        --ink: #1c2333;
-        --ink-dim: #5a6579;
-        --accent: #2f7fd0;
+        --bg: #f3ead9;
+        --bg-deep: #ecdfc6;
+        --panel: #fffaf0;
+        --panel-edge: #e0cfab;
+        --ink: #2a2f4a;
+        --ink-dim: #6e6a80;
+        --accent: #14707a;
+        --accent-edge: #0d525a;
         --accent-ink: #ffffff;
-        --btn: #f2f5f9;
-        --btn-edge: #c9d2df;
-        --btn-active: #dde7f2;
-        --stage: #dfe6ef;
-        --shadow: 0 10px 30px rgba(28, 35, 51, 0.14);
+        --btn: #fdf6e7;
+        --btn-edge: #d9c69c;
+        --btn-depth: #cbb586;
+        --btn-active: #f7ecd2;
+        --stage: #e9eef2;
+        --stage-deep: #d7e2ea;
+        --pattern: rgba(42, 47, 74, 0.055);
+        --shadow: 0 14px 34px rgba(84, 62, 25, 0.16);
+        --shadow-sm: 0 4px 14px rgba(84, 62, 25, 0.12);
+        --easy: #2a9d8f;   --easy-edge: #1f7a6e;   --easy-ink: #ffffff;
+        --medium: #e0a02e; --medium-edge: #b87e1c; --medium-ink: #3d2a04;
+        --hard: #b84a6e;   --hard-edge: #943a58;   --hard-ink: #ffffff;
+        --radius: 20px;
+        --font-display: Futura, "Avenir Next", "Trebuchet MS", ui-rounded,
+          "SF Pro Rounded", system-ui, sans-serif;
+        --font-body: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui,
+          -apple-system, sans-serif;
+        --font-serif: "Iowan Old Style", Palatino, Georgia, serif;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #0d1120;
-          --panel: #171d30;
-          --panel-edge: #2a3350;
-          --ink: #e8ecf5;
-          --ink-dim: #9aa6bf;
-          --accent: #4f9be0;
-          --btn: #1f2740;
-          --btn-edge: #333f61;
-          --btn-active: #2a3757;
-          --stage: #11182c;
-          --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+          --bg: #171423;
+          --bg-deep: #100d1b;
+          --panel: #221d33;
+          --panel-edge: #3b3358;
+          --ink: #f3ead9;
+          --ink-dim: #b0a6c2;
+          --accent: #2fa8a0;
+          --accent-edge: #1f7a74;
+          --accent-ink: #0c2422;
+          --btn: #2b2442;
+          --btn-edge: #453b66;
+          --btn-depth: #171228;
+          --btn-active: #362d52;
+          --stage: #1e1932;
+          --stage-deep: #161126;
+          --pattern: rgba(243, 234, 217, 0.05);
+          --shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+          --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.4);
+          --easy: #35b3a2;   --easy-edge: #22776a;   --easy-ink: #06231f;
+          --medium: #eda93c; --medium-edge: #c07f1d; --medium-ink: #3d2a04;
+          --hard: #d1628a;   --hard-edge: #a34468;   --hard-ink: #2e0f1c;
         }
       }
 
       * { box-sizing: border-box; }
       html, body { margin: 0; }
       body {
-        background: var(--bg);
         color: var(--ink);
-        font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, -apple-system, sans-serif;
+        font-family: var(--font-body);
         -webkit-font-smoothing: antialiased;
+        /* Faint isometric grid — the cube's geometry, echoed quietly. */
+        background-color: var(--bg);
+        background-image:
+          repeating-linear-gradient(30deg, var(--pattern) 0 1px, transparent 1px 34px),
+          repeating-linear-gradient(-30deg, var(--pattern) 0 1px, transparent 1px 34px),
+          linear-gradient(180deg, var(--bg), var(--bg-deep));
+        background-attachment: fixed;
       }
 
       .wrap {
         max-width: 1020px;
         margin: 0 auto;
-        padding: 18px 16px 28px;
+        padding: 22px 16px 32px;
       }
 
+      /* ---------- Header ---------- */
       header.top {
         display: flex;
         flex-wrap: wrap;
-        align-items: baseline;
-        gap: 8px 14px;
-        margin-bottom: 14px;
+        align-items: center;
+        gap: 8px 16px;
+        margin-bottom: 16px;
       }
       header.top h1 {
-        font-size: 1.45rem;
+        font-family: var(--font-display);
+        font-size: 1.65rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
         margin: 0;
-        letter-spacing: 0.01em;
+        display: flex;
+        align-items: center;
+        gap: 11px;
       }
+      .logo-cube { flex: none; display: block; }
       .level-tag {
-        font-size: 0.85rem;
-        font-weight: 600;
+        font-size: 0.9rem;
         color: var(--ink-dim);
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 4px 9px;
       }
+      .level-tag .lt-pos {
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+      }
+      .level-tag .lt-tier {
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        padding: 2px 9px;
+        border-radius: 999px;
+        color: var(--tier-ink, var(--accent-ink));
+        background: var(--tier, var(--accent));
+        transform: translateY(-1px);
+      }
+      .level-tag .lt-name {
+        font-family: var(--font-serif);
+        font-style: italic;
+        font-size: 1.12rem;
+        color: var(--ink);
+      }
+      .level-tag .lt-tag { font-size: 0.85rem; }
       .stats {
         margin-left: auto;
         display: flex;
         gap: 8px;
         flex-wrap: wrap;
+        align-items: center;
       }
       .stat {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 7px;
         background: var(--panel);
-        border: 1px solid var(--panel-edge);
+        border: 1.5px solid var(--panel-edge);
         border-radius: 999px;
         padding: 6px 14px;
-        font-size: 0.9rem;
+        font-size: 0.92rem;
         font-weight: 600;
         white-space: nowrap;
+        box-shadow: var(--shadow-sm);
       }
-      .stat b { font-variant-numeric: tabular-nums; }
+      .stat .stat-label {
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--ink-dim);
+      }
+      .stat b {
+        font-family: var(--font-display);
+        font-variant-numeric: tabular-nums;
+      }
 
       .layout {
         display: flex;
@@ -96,10 +183,11 @@
         flex-wrap: wrap;
       }
 
+      /* ---------- Stage ---------- */
       .stage-card {
         background: var(--panel);
-        border: 1px solid var(--panel-edge);
-        border-radius: 20px;
+        border: 1.5px solid var(--panel-edge);
+        border-radius: var(--radius);
         box-shadow: var(--shadow);
         padding: 14px;
         flex: 1 1 340px;
@@ -107,9 +195,11 @@
       }
       .stage-box {
         position: relative;
-        background: var(--stage);
+        background: linear-gradient(160deg, var(--stage), var(--stage-deep));
+        border: 1.5px solid var(--panel-edge);
         border-radius: 14px;
         overflow: hidden;
+        box-shadow: inset 0 2px 10px rgba(42, 47, 74, 0.10);
       }
       canvas#game {
         display: block;
@@ -120,27 +210,49 @@
       }
       canvas#game:active { cursor: grabbing; }
 
+      /* Level-change entrance: a soft rise, only when motion is on
+         (JS adds .level-enter only if the Motion toggle allows). */
+      @keyframes level-enter {
+        from { opacity: 0.25; transform: translateY(7px) scale(0.995); }
+        to { opacity: 1; transform: none; }
+      }
+      .stage-card.level-enter { animation: level-enter 0.38s ease-out both; }
+      .level-tag.level-enter { animation: level-enter 0.38s ease-out both; }
+
+      /* ---------- Win banner ---------- */
       .win-banner {
         position: absolute;
         inset: 0;
         display: none;
         align-items: center;
         justify-content: center;
-        background: rgba(10, 14, 26, 0.45);
-        backdrop-filter: blur(2px);
+        background: rgba(23, 20, 38, 0.48);
+        backdrop-filter: blur(3px);
       }
       .win-banner.show { display: flex; }
+      @keyframes win-in {
+        0% { opacity: 0; transform: translateY(16px) scale(0.94) rotate(-1deg); }
+        60% { opacity: 1; transform: translateY(-3px) scale(1.015) rotate(0.4deg); }
+        100% { opacity: 1; transform: none; }
+      }
+      .win-banner.show .win-card { animation: win-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
       .win-card {
         background: var(--panel);
-        border: 1px solid var(--panel-edge);
-        border-radius: 16px;
-        padding: 22px 26px;
+        border: 1.5px solid var(--panel-edge);
+        border-radius: var(--radius);
+        padding: 24px 28px;
         text-align: center;
         box-shadow: var(--shadow);
-        max-width: 82%;
+        max-width: 84%;
       }
-      .win-card h2 { margin: 0 0 6px; font-size: 1.5rem; }
-      .win-card p { margin: 0 0 14px; color: var(--ink-dim); }
+      .win-card h2 {
+        font-family: var(--font-display);
+        margin: 0 0 6px;
+        font-size: 1.7rem;
+        letter-spacing: 0.06em;
+      }
+      .win-card h2 .win-diamond { color: var(--accent); }
+      .win-card p { margin: 0 0 16px; color: var(--ink-dim); line-height: 1.5; }
       .par-badge {
         display: none;
         margin: 0 auto 12px;
@@ -151,7 +263,7 @@
         letter-spacing: 0.04em;
         color: #5c3d00;
         background: linear-gradient(135deg, #ffe29a, #f5b83d);
-        border: 1px solid #d9a521;
+        border: 1.5px solid #d9a521;
         box-shadow: 0 4px 14px rgba(217, 165, 33, 0.45);
       }
       .par-badge.show { display: block; animation: par-pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
@@ -163,7 +275,7 @@
       button.sound-toggle {
         border-radius: 999px;
         padding: 6px 14px;
-        font-size: 0.9rem;
+        font-size: 0.88rem;
       }
       button[hidden] { display: none; }
 
@@ -175,14 +287,18 @@
          synced from fullscreenchange in JS (works for the webkit
          prefixed API too, where :fullscreen selectors may not). */
       .wrap:fullscreen, .wrap:-webkit-full-screen {
-        background: var(--bg);
+        background-color: var(--bg);
       }
       .wrap.is-fullscreen {
         max-width: none;
         width: 100%;
         height: 100%;
         overflow-y: auto;
-        background: var(--bg);
+        background-color: var(--bg);
+        background-image:
+          repeating-linear-gradient(30deg, var(--pattern) 0 1px, transparent 1px 34px),
+          repeating-linear-gradient(-30deg, var(--pattern) 0 1px, transparent 1px 34px),
+          linear-gradient(180deg, var(--bg), var(--bg-deep));
         padding: 14px 16px 20px;
       }
       .wrap.is-fullscreen .level-picker { display: none; }
@@ -212,24 +328,33 @@
         .wrap.is-fullscreen .side { gap: 10px; }
         .wrap.is-fullscreen .ctl-card { padding: 12px; }
       }
+
+      /* ---------- Settings ---------- */
       .settings-wrap { position: relative; }
+      @keyframes panel-in {
+        from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+        to { opacity: 1; transform: none; }
+      }
       .settings-panel {
         position: absolute;
-        top: calc(100% + 8px);
+        top: calc(100% + 10px);
         right: 0;
         z-index: 30;
         width: min(300px, calc(100vw - 32px));
         background: var(--panel);
-        border: 1px solid var(--panel-edge);
+        border: 1.5px solid var(--panel-edge);
         border-radius: 16px;
         box-shadow: var(--shadow);
         padding: 14px 16px 8px;
+        animation: panel-in 0.18s ease-out both;
+        transform-origin: top right;
       }
       .settings-panel[hidden] { display: none; }
       .settings-panel h2 {
-        font-size: 0.8rem;
+        font-family: var(--font-display);
+        font-size: 0.78rem;
         text-transform: uppercase;
-        letter-spacing: 0.09em;
+        letter-spacing: 0.14em;
         color: var(--ink-dim);
         margin: 0 0 8px;
       }
@@ -239,7 +364,7 @@
         justify-content: space-between;
         gap: 14px;
         padding: 9px 0;
-        border-top: 1px solid var(--panel-edge);
+        border-top: 1.5px dashed var(--panel-edge);
         cursor: pointer;
         font-weight: 600;
         font-size: 0.95rem;
@@ -285,12 +410,13 @@
       @media (prefers-reduced-motion: reduce) {
         .setting-row input[type="checkbox"],
         .setting-row input[type="checkbox"]::after { transition: none; }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .par-badge.show { animation: none; }
+        .par-badge.show, .win-banner.show .win-card,
+        .settings-panel, .stage-card.level-enter,
+        .level-tag.level-enter { animation: none; }
         button { transition: none; }
       }
 
+      /* ---------- Readout chips ---------- */
       .readout {
         display: flex;
         flex-wrap: wrap;
@@ -305,22 +431,33 @@
         font-size: 0.85rem;
         font-weight: 600;
         background: var(--btn);
-        border: 1px solid var(--btn-edge);
+        border: 1.5px solid var(--btn-edge);
         border-radius: 999px;
-        padding: 6px 12px;
+        padding: 5px 12px;
+      }
+      .chip .chip-label {
+        font-size: 0.66rem;
+        font-weight: 800;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--ink-dim);
       }
       .chip .dot {
         width: 12px; height: 12px;
         border-radius: 4px;
         border: 1px solid rgba(0,0,0,0.25);
         flex: none;
+        transform: rotate(45deg) scale(0.86);
       }
       .gravity-note {
-        font-size: 0.85rem;
+        font-family: var(--font-serif);
+        font-style: italic;
+        font-size: 0.88rem;
         color: var(--ink-dim);
         margin-left: auto;
       }
 
+      /* ---------- Side cards & controls ---------- */
       .side {
         flex: 1 1 250px;
         min-width: 250px;
@@ -330,32 +467,45 @@
       }
       .ctl-card {
         background: var(--panel);
-        border: 1px solid var(--panel-edge);
-        border-radius: 20px;
-        box-shadow: var(--shadow);
+        border: 1.5px solid var(--panel-edge);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-sm);
         padding: 16px;
       }
       .ctl-card h2 {
-        font-size: 0.8rem;
+        font-family: var(--font-display);
+        font-size: 0.78rem;
         text-transform: uppercase;
-        letter-spacing: 0.09em;
+        letter-spacing: 0.14em;
         color: var(--ink-dim);
-        margin: 0 0 10px;
+        margin: 0 0 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .ctl-card h2::before {
+        content: "";
+        width: 8px; height: 8px;
+        flex: none;
+        background: var(--accent);
+        transform: rotate(45deg);
+        border-radius: 2px;
       }
       .ctl-card p.how {
-        margin: 0 0 6px;
-        font-size: 0.95rem;
-        line-height: 1.5;
+        margin: 0 0 8px;
+        font-family: var(--font-serif);
+        font-size: 1rem;
+        line-height: 1.55;
       }
       .ctl-card p.how:last-child { margin-bottom: 0; }
 
       .spin-row { display: flex; gap: 10px; }
-      .spin-row button { flex: 1; }
+      .spin-row button { flex: 1; font-size: 1.02rem; padding: 12px 14px; }
 
       .tip-pad {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
+        gap: 9px;
         max-width: 240px;
         margin: 0 auto;
       }
@@ -363,111 +513,199 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.15rem;
-        color: var(--ink-dim);
+        font-size: 1.05rem;
+        color: var(--accent);
         user-select: none;
       }
-      .tip-pad button { font-size: 1.15rem; }
+      .tip-pad .pad-center span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px; height: 40px;
+        border: 1.5px dashed var(--btn-edge);
+        border-radius: 50%;
+      }
+      .tip-pad button {
+        font-size: 1.2rem;
+        color: var(--accent);
+        padding: 12px 8px;
+        border-radius: 16px;
+      }
 
+      /* Tactile buttons: a real bottom edge that compresses on press,
+         a gentle lift on hover. Precise geometry, playful physics. */
       button {
         font: inherit;
         font-weight: 700;
         color: var(--ink);
         background: var(--btn);
-        border: 1px solid var(--btn-edge);
-        border-radius: 12px;
+        border: 1.5px solid var(--btn-edge);
+        border-bottom: 4px solid var(--btn-depth);
+        border-radius: 14px;
         padding: 10px 14px;
         cursor: pointer;
         min-width: 2.75rem;
-        transition: background 0.12s ease, transform 0.06s ease;
+        box-shadow: 0 3px 8px rgba(84, 62, 25, 0.10);
+        transition: background 0.12s ease, transform 0.07s ease,
+          border-bottom-width 0.07s ease, box-shadow 0.07s ease;
       }
-      button:hover { background: var(--btn-active); }
-      button:active { transform: scale(0.96); }
+      @media (hover: hover) {
+        button:hover {
+          background: var(--btn-active);
+          transform: translateY(-1px);
+          box-shadow: 0 5px 12px rgba(84, 62, 25, 0.14);
+        }
+      }
+      button:active {
+        transform: translateY(2px);
+        border-bottom-width: 2px;
+        box-shadow: 0 1px 4px rgba(84, 62, 25, 0.12);
+      }
       button:disabled { opacity: 0.45; cursor: default; transform: none; }
+      button:focus-visible {
+        outline: 2.5px solid var(--accent);
+        outline-offset: 2px;
+      }
       button.primary {
         background: var(--accent);
-        border-color: var(--accent);
+        border-color: var(--accent-edge);
+        border-bottom-color: var(--accent-edge);
         color: var(--accent-ink);
       }
       button.flash {
         background: var(--accent);
-        border-color: var(--accent);
+        border-color: var(--accent-edge);
+        border-bottom-color: var(--accent-edge);
         color: var(--accent-ink);
       }
 
       .util-row { display: flex; gap: 10px; flex-wrap: wrap; }
       .util-row button { flex: 1; }
 
+      /* ---------- Level picker: a puzzle-book index ---------- */
       .level-picker {
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        margin-bottom: 14px;
+        gap: 4px;
+        margin-bottom: 16px;
+        background: var(--panel);
+        border: 1.5px solid var(--panel-edge);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-sm);
+        padding: 12px 14px;
       }
       .tier-group {
         display: flex;
         gap: 8px;
         flex-wrap: wrap;
         align-items: stretch;
+        padding: 5px 0;
       }
+      .tier-group + .tier-group { border-top: 1.5px dashed var(--panel-edge); }
+      .tier-easy   { --tier: var(--easy);   --tier-edge: var(--easy-edge);   --tier-ink: var(--easy-ink); }
+      .tier-medium { --tier: var(--medium); --tier-edge: var(--medium-edge); --tier-ink: var(--medium-ink); }
+      .tier-hard   { --tier: var(--hard);   --tier-edge: var(--hard-edge);   --tier-ink: var(--hard-ink); }
       .tier-label {
-        flex: 0 0 62px;
+        flex: 0 0 86px;
         display: flex;
         align-items: center;
-        font-size: 0.78rem;
+        gap: 7px;
+        font-family: var(--font-display);
+        font-size: 0.76rem;
         font-weight: 800;
         text-transform: uppercase;
-        letter-spacing: 0.09em;
+        letter-spacing: 0.14em;
         color: var(--ink-dim);
+      }
+      .tier-label::before {
+        content: "";
+        width: 9px; height: 9px;
+        flex: none;
+        background: var(--tier);
+        transform: rotate(45deg);
+        border-radius: 2px;
       }
       .level-picker button {
         flex: 1 1 118px;
         display: flex;
-        align-items: baseline;
-        justify-content: center;
-        gap: 8px;
-        padding: 8px 10px;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 9px;
+        padding: 8px 12px;
         font-size: 0.92rem;
+        text-align: left;
+      }
+      .level-picker button .lvl-num {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 27px; height: 27px;
+        border-radius: 50%;
+        border: 1.5px solid var(--tier);
+        color: var(--tier-edge);
+        font-family: var(--font-display);
+        font-size: 0.85rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .level-picker button .lvl-name {
+        font-family: var(--font-serif);
+        font-style: italic;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
       }
       .level-picker button .lvl-par {
-        font-size: 0.78rem;
-        font-weight: 600;
+        margin-left: auto;
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
         color: var(--ink-dim);
         white-space: nowrap;
+        font-variant-numeric: tabular-nums;
       }
       .level-picker button .lvl-par-short { display: none; }
       .level-picker button.active {
-        background: var(--accent);
-        border-color: var(--accent);
-        color: var(--accent-ink);
+        background: var(--tier);
+        border-color: var(--tier-edge);
+        border-bottom-color: var(--tier-edge);
+        color: var(--tier-ink);
       }
-      .level-picker button.active .lvl-par { color: var(--accent-ink); opacity: 0.85; }
+      .level-picker button.active .lvl-num {
+        border-color: var(--tier-ink);
+        color: var(--tier-ink);
+      }
+      .level-picker button.active .lvl-par { color: var(--tier-ink); opacity: 0.85; }
 
       .win-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 
       .hint-bar {
         display: none;
         margin-top: 12px;
-        font-size: 0.92rem;
-        line-height: 1.5;
+        font-family: var(--font-serif);
+        font-size: 0.98rem;
+        line-height: 1.55;
         background: var(--btn);
-        border: 1px dashed var(--btn-edge);
-        border-radius: 12px;
-        padding: 10px 12px;
+        border: 1.5px dashed var(--btn-edge);
+        border-radius: 14px;
+        padding: 11px 14px;
       }
       .hint-bar.show { display: block; }
 
       .keys {
         font-size: 0.82rem;
         color: var(--ink-dim);
-        line-height: 1.6;
+        line-height: 1.65;
       }
       kbd {
         font-family: inherit;
         font-weight: 700;
         background: var(--btn);
-        border: 1px solid var(--btn-edge);
-        border-bottom-width: 2px;
+        border: 1.5px solid var(--btn-edge);
+        border-bottom-width: 3px;
         border-radius: 6px;
         padding: 1px 6px;
         font-size: 0.78rem;
@@ -477,24 +715,31 @@
         /* Compact phone layout: header, a three-row numbered level
            picker, the canvas and the main controls should all be
            reachable with little or no scrolling. Level names hide
-           here (the header already shows name/tag/par); each button
-           keeps a >=44px tap target with number + tiny par. */
+           here (the header already shows name/tag/challenge); each
+           button keeps a >=44px tap target with number + tiny
+           challenge. The redesign keeps the same height budget:
+           the picker card's padding is offset by tighter gaps. */
         .wrap { padding: 10px 10px 18px; }
-        header.top { gap: 6px 10px; margin-bottom: 10px; }
-        header.top h1 { font-size: 1.18rem; }
-        .level-tag { order: 3; flex: 1 1 100%; font-size: 0.78rem; }
+        header.top { gap: 5px 10px; margin-bottom: 10px; }
+        header.top h1 { font-size: 1.22rem; letter-spacing: 0.1em; gap: 8px; }
+        .logo-cube { width: 24px; height: 24px; }
+        .level-tag { order: 3; flex: 1 1 100%; font-size: 0.8rem; gap: 3px 7px; }
+        .level-tag .lt-name { font-size: 1rem; }
         .stats { gap: 6px; }
-        .stat { padding: 5px 10px; font-size: 0.82rem; }
-        button.sound-toggle { padding: 5px 10px; font-size: 0.82rem; }
+        .stat { padding: 4px 10px; font-size: 0.8rem; gap: 5px; }
+        .stat .stat-label { font-size: 0.6rem; }
+        button.sound-toggle { padding: 4px 10px; font-size: 0.8rem; }
         .fs-label { display: none; }
-        .level-picker { gap: 6px; margin-bottom: 10px; }
-        .tier-group { flex-wrap: nowrap; gap: 6px; }
+        .level-picker { gap: 2px; margin-bottom: 10px; padding: 7px 9px; border-radius: 16px; }
+        .tier-group { flex-wrap: nowrap; gap: 6px; padding: 3px 0; }
         .tier-label {
           flex: 0 0 42px;
           font-size: 0.62rem;
           letter-spacing: 0.04em;
           line-height: 1.15;
+          gap: 4px;
         }
+        .tier-label::before { width: 7px; height: 7px; }
         .level-picker button {
           flex: 1 1 0;
           min-width: 0;
@@ -502,36 +747,51 @@
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          gap: 0;
+          gap: 1px;
           padding: 4px 2px;
           font-size: 0.98rem;
           line-height: 1.15;
+          border-radius: 12px;
+        }
+        .level-picker button .lvl-num {
+          width: auto; height: auto;
+          border: none;
+          font-size: 1rem;
+          font-weight: 800;
+          color: inherit;
         }
         .level-picker button .lvl-name { display: none; }
-        .level-picker button .lvl-par { font-size: 0.64rem; line-height: 1.1; }
+        .level-picker button .lvl-par {
+          margin-left: 0;
+          font-size: 0.62rem;
+          line-height: 1.1;
+          letter-spacing: 0.04em;
+        }
         .level-picker button .lvl-par-full { display: none; }
         .level-picker button .lvl-par-short { display: inline; }
         .layout { gap: 12px; }
-        .stage-card { max-width: none; padding: 10px; }
+        .stage-card { max-width: none; padding: 9px; border-radius: 16px; }
         .readout { margin-top: 8px; gap: 6px; }
-        .chip { padding: 4px 9px; font-size: 0.78rem; }
-        .gravity-note { margin-left: 0; font-size: 0.78rem; }
+        .chip { padding: 3px 9px; font-size: 0.78rem; }
+        .gravity-note { margin-left: 0; font-size: 0.8rem; }
         .side { gap: 12px; }
-        .ctl-card { padding: 12px; }
+        .ctl-card { padding: 12px; border-radius: 16px; }
+        .ctl-card h2 { margin-bottom: 9px; }
         /* Controls first on phones; the explainer goes last. */
         .side .ctl-card:first-child { order: 4; }
         .tip-pad { max-width: 216px; }
+        .win-card { padding: 20px 18px; }
       }
     </style>
   </head>
   <body>
     <div class="wrap" id="appWrap">
       <header class="top">
-        <h1>Marble Maze</h1>
-        <span class="level-tag" id="levelTag">Level 1 of 15 · Easy · “First Tilt” — a marble in a glass cube</span>
+        <h1><svg class="logo-cube" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,2 29,9.5 16,17 3,9.5" fill="#e0a02e"/><polygon points="3,9.5 16,17 16,30 3,22.5" fill="#14707a"/><polygon points="29,9.5 16,17 16,30 29,22.5" fill="#b84a6e"/><circle cx="16" cy="16.5" r="3.4" fill="#fffaf0"/></svg>Marble Maze</h1>
+        <span class="level-tag tier-easy" id="levelTag"><span class="lt-pos">Level 1 of 15</span><span class="lt-tier">Easy</span><span class="lt-name">“First Tilt”</span><span class="lt-tag">— a marble in a glass cube</span></span>
         <div class="stats">
-          <span class="stat">Moves <b id="moves">0</b></span>
-          <span class="stat">Challenge: beat in <b id="parVal">3 turns</b></span>
+          <span class="stat"><span class="stat-label">Moves</span><b id="moves">0</b></span>
+          <span class="stat"><span class="stat-label">Challenge</span>beat in <b id="parVal">3 turns</b></span>
           <span class="settings-wrap">
             <button class="sound-toggle" id="settingsBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPanel">⚙ Settings</button>
             <div class="settings-panel" id="settingsPanel" hidden role="group" aria-label="Game feel settings">
@@ -549,29 +809,29 @@
       </header>
 
       <nav class="level-picker" aria-label="Choose a level">
-        <div class="tier-group" role="group" aria-label="Easy levels">
+        <div class="tier-group tier-easy" role="group" aria-label="Easy levels">
           <span class="tier-label">Easy</span>
-          <button type="button" class="lvl-btn active" data-level="0" aria-label="Level 1, First Tilt, challenge: beat in 3 turns"><span class="lvl-num">1</span><span class="lvl-name">· First Tilt</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 3</span></button>
-          <button type="button" class="lvl-btn" data-level="1" aria-label="Level 2, Sideways Rain, challenge: beat in 4 turns"><span class="lvl-num">2</span><span class="lvl-name">· Sideways Rain</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
-          <button type="button" class="lvl-btn" data-level="2" aria-label="Level 3, Lane Change, challenge: beat in 2 turns"><span class="lvl-num">3</span><span class="lvl-name">· Lane Change</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 2</span></button>
-          <button type="button" class="lvl-btn" data-level="3" aria-label="Level 4, Glass Staircase, challenge: beat in 5 turns"><span class="lvl-num">4</span><span class="lvl-name">· Glass Staircase</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 5</span></button>
-          <button type="button" class="lvl-btn" data-level="4" aria-label="Level 5, The Long Way Down, challenge: beat in 4 turns"><span class="lvl-num">5</span><span class="lvl-name">· The Long Way Down</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
+          <button type="button" class="lvl-btn active" data-level="0" aria-label="Level 1, First Tilt, challenge: beat in 3 turns"><span class="lvl-num">1</span><span class="lvl-name">First Tilt</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 3</span></button>
+          <button type="button" class="lvl-btn" data-level="1" aria-label="Level 2, Sideways Rain, challenge: beat in 4 turns"><span class="lvl-num">2</span><span class="lvl-name">Sideways Rain</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
+          <button type="button" class="lvl-btn" data-level="2" aria-label="Level 3, Lane Change, challenge: beat in 2 turns"><span class="lvl-num">3</span><span class="lvl-name">Lane Change</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 2</span></button>
+          <button type="button" class="lvl-btn" data-level="3" aria-label="Level 4, Glass Staircase, challenge: beat in 5 turns"><span class="lvl-num">4</span><span class="lvl-name">Glass Staircase</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 5</span></button>
+          <button type="button" class="lvl-btn" data-level="4" aria-label="Level 5, The Long Way Down, challenge: beat in 4 turns"><span class="lvl-num">5</span><span class="lvl-name">The Long Way Down</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
         </div>
-        <div class="tier-group" role="group" aria-label="Medium levels">
+        <div class="tier-group tier-medium" role="group" aria-label="Medium levels">
           <span class="tier-label">Medium</span>
-          <button type="button" class="lvl-btn" data-level="5" aria-label="Level 6, Pocket Change, challenge: beat in 4 turns"><span class="lvl-num">6</span><span class="lvl-name">· Pocket Change</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
-          <button type="button" class="lvl-btn" data-level="6" aria-label="Level 7, Wrong Lane, challenge: beat in 6 turns"><span class="lvl-num">7</span><span class="lvl-name">· Wrong Lane</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
-          <button type="button" class="lvl-btn" data-level="7" aria-label="Level 8, False Floor, challenge: beat in 5 turns"><span class="lvl-num">8</span><span class="lvl-name">· False Floor</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 5</span></button>
-          <button type="button" class="lvl-btn" data-level="8" aria-label="Level 9, Ceiling Fan, challenge: beat in 7 turns"><span class="lvl-num">9</span><span class="lvl-name">· Ceiling Fan</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 7</span></button>
-          <button type="button" class="lvl-btn" data-level="9" aria-label="Level 10, Back Door, challenge: beat in 6 turns"><span class="lvl-num">10</span><span class="lvl-name">· Back Door</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
+          <button type="button" class="lvl-btn" data-level="5" aria-label="Level 6, Pocket Change, challenge: beat in 4 turns"><span class="lvl-num">6</span><span class="lvl-name">Pocket Change</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
+          <button type="button" class="lvl-btn" data-level="6" aria-label="Level 7, Wrong Lane, challenge: beat in 6 turns"><span class="lvl-num">7</span><span class="lvl-name">Wrong Lane</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
+          <button type="button" class="lvl-btn" data-level="7" aria-label="Level 8, False Floor, challenge: beat in 5 turns"><span class="lvl-num">8</span><span class="lvl-name">False Floor</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 5</span></button>
+          <button type="button" class="lvl-btn" data-level="8" aria-label="Level 9, Ceiling Fan, challenge: beat in 7 turns"><span class="lvl-num">9</span><span class="lvl-name">Ceiling Fan</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 7</span></button>
+          <button type="button" class="lvl-btn" data-level="9" aria-label="Level 10, Back Door, challenge: beat in 6 turns"><span class="lvl-num">10</span><span class="lvl-name">Back Door</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
         </div>
-        <div class="tier-group" role="group" aria-label="Hard levels">
+        <div class="tier-group tier-hard" role="group" aria-label="Hard levels">
           <span class="tier-label">Hard</span>
-          <button type="button" class="lvl-btn" data-level="10" aria-label="Level 11, Blind Spot, challenge: beat in 6 turns"><span class="lvl-num">11</span><span class="lvl-name">· Blind Spot</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
-          <button type="button" class="lvl-btn" data-level="11" aria-label="Level 12, Around the Corner, challenge: beat in 7 turns"><span class="lvl-num">12</span><span class="lvl-name">· Around the Corner</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 7</span></button>
-          <button type="button" class="lvl-btn" data-level="12" aria-label="Level 13, The Shaft, challenge: beat in 9 turns"><span class="lvl-num">13</span><span class="lvl-name">· The Shaft</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 9</span></button>
-          <button type="button" class="lvl-btn" data-level="13" aria-label="Level 14, No Floor, challenge: beat in 10 turns"><span class="lvl-num">14</span><span class="lvl-name">· No Floor</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 10</span></button>
-          <button type="button" class="lvl-btn" data-level="14" aria-label="Level 15, Event Horizon, challenge: beat in 10 turns"><span class="lvl-num">15</span><span class="lvl-name">· Event Horizon</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 10</span></button>
+          <button type="button" class="lvl-btn" data-level="10" aria-label="Level 11, Blind Spot, challenge: beat in 6 turns"><span class="lvl-num">11</span><span class="lvl-name">Blind Spot</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
+          <button type="button" class="lvl-btn" data-level="11" aria-label="Level 12, Around the Corner, challenge: beat in 7 turns"><span class="lvl-num">12</span><span class="lvl-name">Around the Corner</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 7</span></button>
+          <button type="button" class="lvl-btn" data-level="12" aria-label="Level 13, The Shaft, challenge: beat in 9 turns"><span class="lvl-num">13</span><span class="lvl-name">The Shaft</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 9</span></button>
+          <button type="button" class="lvl-btn" data-level="13" aria-label="Level 14, No Floor, challenge: beat in 10 turns"><span class="lvl-num">14</span><span class="lvl-name">No Floor</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 10</span></button>
+          <button type="button" class="lvl-btn" data-level="14" aria-label="Level 15, Event Horizon, challenge: beat in 10 turns"><span class="lvl-num">15</span><span class="lvl-name">Event Horizon</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 10</span></button>
         </div>
       </nav>
 
@@ -581,7 +841,7 @@
             <canvas id="game" width="600" height="600" aria-label="Marble maze cube. Use the spin and tip buttons, arrow keys, swipe or drag on the cube to tip it, or twist with two fingers to spin it."></canvas>
             <div class="win-banner" id="winBanner">
               <div class="win-card">
-                <h2>🎉 Solved!</h2>
+                <h2><span class="win-diamond" aria-hidden="true">◆</span> Solved!</h2>
                 <div class="par-badge" id="parBadge">★ Challenge met!</div>
                 <p id="winText">You reached the goal.</p>
                 <div class="win-btns">
@@ -592,8 +852,8 @@
             </div>
           </div>
           <div class="readout">
-            <span class="chip"><span class="dot" id="frontDot"></span>Front: <span id="frontName">Ocean</span></span>
-            <span class="chip"><span class="dot" id="downDot"></span>Down: <span id="downName">Gold</span></span>
+            <span class="chip"><span class="dot" id="frontDot"></span><span class="chip-label">Front</span><span id="frontName">Ocean</span></span>
+            <span class="chip"><span class="dot" id="downDot"></span><span class="chip-label">Down</span><span id="downName">Gold</span></span>
             <span class="gravity-note">Gravity always pulls down the front face.</span>
           </div>
           <div class="hint-bar" id="hintBar"></div>
@@ -629,7 +889,7 @@
               <button id="tipUp" type="button" aria-label="Pull cube up, like swiping up; bottom face comes to front">▲</button>
               <span></span>
               <button id="tipLeft" type="button" aria-label="Pull cube left, like swiping left; right face comes to front">◀</button>
-              <span class="pad-center" aria-hidden="true">◆</span>
+              <span class="pad-center" aria-hidden="true"><span>◆</span></span>
               <button id="tipRight" type="button" aria-label="Pull cube right, like swiping right; left face comes to front">▶</button>
               <span></span>
               <button id="tipDown" type="button" aria-label="Pull cube down, like swiping down; top face comes to front">▼</button>
@@ -922,12 +1182,12 @@
 
       /* Face colors, keyed by local axis direction. */
       var FACES = {
-        "1,0,0":  { name: "Ember",  color: "#e0653a" },
-        "-1,0,0": { name: "Violet", color: "#8b5cf6" },
-        "0,1,0":  { name: "Leaf",   color: "#43b581" },
-        "0,-1,0": { name: "Gold",   color: "#d9a521" },
-        "0,0,1":  { name: "Ocean",  color: "#3a8dde" },
-        "0,0,-1": { name: "Teal",   color: "#17a398" }
+        "1,0,0":  { name: "Ember",  color: "#e4572e" },
+        "-1,0,0": { name: "Violet", color: "#7b61b8" },
+        "0,1,0":  { name: "Leaf",   color: "#57a773" },
+        "0,-1,0": { name: "Gold",   color: "#e0a02e" },
+        "0,0,1":  { name: "Ocean",  color: "#2b5ea7" },
+        "0,0,-1": { name: "Sky",    color: "#35a7c9" }
       };
       function faceOf(vec) { return FACES[vec.join(",")]; }
 
@@ -1388,9 +1648,22 @@
         levelIndex = i;
         LEVEL = LEVELS[i];
         buildWallset();
-        document.getElementById("levelTag").textContent =
-          "Level " + (i + 1) + " of " + LEVELS.length + " · " + LEVEL.tier +
-          " · “" + LEVEL.name + "” — " + LEVEL.tag;
+        var tagEl = document.getElementById("levelTag");
+        tagEl.className = "level-tag tier-" + LEVEL.tier.toLowerCase();
+        tagEl.innerHTML =
+          '<span class="lt-pos">Level ' + (i + 1) + " of " + LEVELS.length + "</span>" +
+          '<span class="lt-tier">' + LEVEL.tier + "</span>" +
+          '<span class="lt-name">“' + LEVEL.name + '”</span>' +
+          '<span class="lt-tag">— ' + LEVEL.tag + "</span>";
+        if (settings.motion) {
+          var stageCard = document.querySelector(".stage-card");
+          [tagEl, stageCard].forEach(function (el) {
+            if (!el) return;
+            el.classList.remove("level-enter");
+            void el.offsetWidth; /* restart the entrance animation */
+            el.classList.add("level-enter");
+          });
+        }
         document.getElementById("parVal").textContent =
           LEVEL.par + (LEVEL.par === 1 ? " turn" : " turns");
         hintBarEl.innerHTML = LEVEL.hint;
@@ -1406,7 +1679,7 @@
       }
 
       /* ---------------- Confetti ---------------- */
-      var CONFETTI_COLORS = ["#e0653a", "#8b5cf6", "#43b581", "#d9a521", "#3a8dde", "#17a398"];
+      var CONFETTI_COLORS = ["#e4572e", "#7b61b8", "#57a773", "#e0a02e", "#2b5ea7", "#35a7c9"];
       function burstConfetti() {
         if (!settings.particles) return;
         /* Particles live in local cube space; "up" is the current U axis
@@ -1504,13 +1777,13 @@
           if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
         });
         ctx.closePath();
-        ctx.fillStyle = "rgba(127, 170, 255, 0.10)";
+        ctx.fillStyle = "rgba(20, 140, 140, 0.10)";
         ctx.fill();
-        ctx.strokeStyle = "rgba(127, 170, 255, 0.35)";
+        ctx.strokeStyle = "rgba(20, 140, 140, 0.42)";
         ctx.lineWidth = Math.max(1, W / 500);
         ctx.stroke();
         /* Lane grid lines */
-        ctx.strokeStyle = "rgba(127, 170, 255, 0.13)";
+        ctx.strokeStyle = "rgba(20, 140, 140, 0.16)";
         for (var gi = 1; gi < N; gi++) {
           var g1 = viewPlanePoint(disp, gi - 0.5, -0.52, laneC, project);
           var g2 = viewPlanePoint(disp, gi - 0.5, N - 0.48, laneC, project);
@@ -1521,7 +1794,7 @@
         }
 
         /* --- Cube shell --- */
-        drawShell(project, disp, -0.52, "rgba(140,150,175,0.35)", false);
+        drawShell(project, disp, -0.52, "rgba(120,110,140,0.40)", false);
         drawShell(project, disp, N - 0.48, faceOf(disp.basis[2]).color, true);
 
         /* New down-face flash: bottom edge of the front shell glows
@@ -1604,7 +1877,7 @@
             var dpr = project(pt.p);
             ctx.beginPath();
             ctx.arc(dpr.x, dpr.y, pt.size * cell * (1.6 - pt.life), 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(190, 198, 214, " + (0.35 * Math.max(0, pt.life)) + ")";
+            ctx.fillStyle = "rgba(214, 196, 164, " + (0.35 * Math.max(0, pt.life)) + ")";
             ctx.fill();
           });
         }
@@ -1660,7 +1933,7 @@
         /* Corner connectors between back and front shells */
         if (isFront) {
           var back = viewPlaneCorners(disp, -0.52, project);
-          ctx.strokeStyle = "rgba(140,150,175,0.30)";
+          ctx.strokeStyle = "rgba(120,110,140,0.34)";
           ctx.lineWidth = Math.max(1, canvas.width / 500);
           for (var i = 0; i < 4; i++) {
             ctx.beginPath();
@@ -1689,12 +1962,12 @@
         var light = 30 + depthT * 20;
         ctx.globalAlpha = inLane ? 1 : 0.45 + depthT * 0.2;
         var grad = ctx.createLinearGradient(x, y, x, y + s);
-        grad.addColorStop(0, "hsl(228, 32%, " + (light + 12) + "%)");
-        grad.addColorStop(1, "hsl(228, 34%, " + light + "%)");
+        grad.addColorStop(0, "hsl(252, 30%, " + (light + 12) + "%)");
+        grad.addColorStop(1, "hsl(252, 32%, " + light + "%)");
         roundRectPath(x, y, s, s, s * 0.14);
         ctx.fillStyle = grad;
         ctx.fill();
-        ctx.strokeStyle = inLane ? "rgba(190,205,240,0.55)" : "rgba(160,175,205,0.35)";
+        ctx.strokeStyle = inLane ? "rgba(255,240,214,0.60)" : "rgba(190,180,215,0.38)";
         ctx.lineWidth = Math.max(1, cell * 0.02);
         ctx.stroke();
         /* top bevel highlight */
@@ -1718,9 +1991,9 @@
             var flareT = flareAge / 700;
             ctx.beginPath();
             ctx.arc(pr.x, pr.y, r * (1.1 + flareT * 2.1), 0, Math.PI * 2);
-            ctx.strokeStyle = "rgba(67, 181, 129, " + (0.75 * (1 - flareT)) + ")";
+            ctx.strokeStyle = "rgba(31, 174, 114, " + (0.75 * (1 - flareT)) + ")";
             ctx.lineWidth = Math.max(2, cell * 0.07 * (1 - flareT * 0.6));
-            ctx.shadowColor = "rgba(67, 181, 129, 0.9)";
+            ctx.shadowColor = "rgba(31, 174, 114, 0.9)";
             ctx.shadowBlur = cell * 0.3 * (1 - flareT);
             ctx.stroke();
             ctx.shadowBlur = 0;
@@ -1730,20 +2003,20 @@
           var glowT = 0.5 + 0.5 * Math.sin(now / 320);
           ctx.beginPath();
           ctx.arc(pr.x, pr.y, r * (1.55 + glowT * 0.45), 0, Math.PI * 2);
-          ctx.strokeStyle = "rgba(67, 181, 129, " + (0.28 * (1 - glowT) + 0.06) + ")";
+          ctx.strokeStyle = "rgba(31, 174, 114, " + (0.28 * (1 - glowT) + 0.06) + ")";
           ctx.lineWidth = Math.max(1.5, cell * 0.035);
           ctx.stroke();
         }
-        ctx.shadowColor = "rgba(67, 181, 129, 0.75)";
+        ctx.shadowColor = "rgba(31, 174, 114, 0.75)";
         ctx.shadowBlur = settings.visual ? cell * 0.18 : 0;
         ctx.beginPath();
         ctx.arc(pr.x, pr.y, r * 1.45, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(67, 181, 129, 0.16)";
+        ctx.fillStyle = "rgba(31, 174, 114, 0.16)";
         ctx.fill();
         ctx.shadowBlur = 0;
         ctx.beginPath();
         ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2);
-        ctx.strokeStyle = "#43b581";
+        ctx.strokeStyle = "#1fae72";
         ctx.lineWidth = Math.max(2, cell * 0.055);
         ctx.stroke();
         /* diamond core */
@@ -1753,7 +2026,7 @@
         ctx.lineTo(pr.x, pr.y + r * 0.52);
         ctx.lineTo(pr.x - r * 0.52, pr.y);
         ctx.closePath();
-        ctx.fillStyle = "#43b581";
+        ctx.fillStyle = "#1fae72";
         ctx.fill();
         ctx.restore();
       }
