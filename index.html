@@ -3127,7 +3127,11 @@
 
         /* Marble's current depth lane (in view coords). */
         var mView = viewCoords(marblePos, disp.basis, disp.move, disp.t);
-        var laneC = Math.round(mView[2]);
+        /* Continuous lane depth: the highlighted grid plane glides
+           front/back with the marble during a tip instead of
+           snapping between slices (Level 10 playtest). At rest
+           mView[2] is an integer lane. */
+        var laneC = mView[2];
 
         /* --- Cube side faces ---
            Depth extrudes top-right, so a back-lane marble in the
