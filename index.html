@@ -2299,13 +2299,17 @@
       }
 
       /* Face colors, keyed by local axis direction. */
+      /* One distinct color per cube face, chosen to avoid the
+         gameplay colors (orange marble, green goal, violet
+         blocks, teal lane) so a face highlight never reads as a
+         game element. Opposite faces are far apart in hue. */
       var FACES = {
-        "1,0,0":  { color: "#e4572e" },
-        "-1,0,0": { color: "#7b61b8" },
-        "0,1,0":  { color: "#57a773" },
-        "0,-1,0": { color: "#e0a02e" },
-        "0,0,1":  { color: "#2b5ea7" },
-        "0,0,-1": { color: "#35a7c9" }
+        "1,0,0":  { color: "#f43f5e" }, /* rose */
+        "-1,0,0": { color: "#22d3ee" }, /* cyan */
+        "0,1,0":  { color: "#facc15" }, /* yellow */
+        "0,-1,0": { color: "#3b82f6" }, /* blue */
+        "0,0,1":  { color: "#e879f9" }, /* fuchsia */
+        "0,0,-1": { color: "#e2e8f0" }  /* pale slate */
       };
       function faceOf(vec) { return FACES[vec.join(",")]; }
 
@@ -3167,7 +3171,7 @@
         }
 
         /* --- Cube shell --- */
-        drawShell(project, disp, -0.52, "rgba(120,110,140,0.40)", false);
+        drawShell(project, disp, -0.52, faceOf(neg(disp.basis[2])).color, false);
         drawShell(project, disp, N - 0.48, faceOf(disp.basis[2]).color, true);
         drawDepthDots(project, disp, mView[2], cell);
 
@@ -3277,10 +3281,10 @@
         var lo = -0.52, hi = N - 0.48;
         var faces = [
           /* right face (a = hi), tinted by the right face color */
-          { color: faceOf(disp.basis[0]).color, alpha: 0.13, pts: [
+          { color: faceOf(disp.basis[0]).color, alpha: 0.22, pts: [
             [hi, lo, lo], [hi, hi, lo], [hi, hi, hi], [hi, lo, hi]] },
           /* top face (b = hi), tinted by the up face color */
-          { color: faceOf(disp.basis[1]).color, alpha: 0.10, pts: [
+          { color: faceOf(disp.basis[1]).color, alpha: 0.18, pts: [
             [lo, hi, lo], [hi, hi, lo], [hi, hi, hi], [lo, hi, hi]] }
         ];
         faces.forEach(function (face) {
@@ -3294,7 +3298,7 @@
           ctx.globalAlpha = face.alpha;
           ctx.fillStyle = face.color;
           ctx.fill();
-          ctx.globalAlpha = 0.35;
+          ctx.globalAlpha = 0.55;
           ctx.strokeStyle = face.color;
           ctx.lineWidth = Math.max(1, canvas.width / 500);
           ctx.stroke();
