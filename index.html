@@ -1,0 +1,1222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Marble Maze — Tilt Cube</title>
+    <style>
+      button, [role="button"] { min-height: 2.75rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --bg: #edf0f5;
+        --panel: #ffffff;
+        --panel-edge: #d4dae4;
+        --ink: #1c2333;
+        --ink-dim: #5a6579;
+        --accent: #2f7fd0;
+        --accent-ink: #ffffff;
+        --btn: #f2f5f9;
+        --btn-edge: #c9d2df;
+        --btn-active: #dde7f2;
+        --stage: #dfe6ef;
+        --shadow: 0 10px 30px rgba(28, 35, 51, 0.14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d1120;
+          --panel: #171d30;
+          --panel-edge: #2a3350;
+          --ink: #e8ecf5;
+          --ink-dim: #9aa6bf;
+          --accent: #4f9be0;
+          --btn: #1f2740;
+          --btn-edge: #333f61;
+          --btn-active: #2a3757;
+          --stage: #11182c;
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .wrap {
+        max-width: 1020px;
+        margin: 0 auto;
+        padding: 18px 16px 28px;
+      }
+
+      header.top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 8px 14px;
+        margin-bottom: 14px;
+      }
+      header.top h1 {
+        font-size: 1.45rem;
+        margin: 0;
+        letter-spacing: 0.01em;
+      }
+      .level-tag {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--ink-dim);
+      }
+      .stats {
+        margin-left: auto;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .stat {
+        background: var(--panel);
+        border: 1px solid var(--panel-edge);
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+      .stat b { font-variant-numeric: tabular-nums; }
+
+      .layout {
+        display: flex;
+        gap: 18px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+      }
+
+      .stage-card {
+        background: var(--panel);
+        border: 1px solid var(--panel-edge);
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+        padding: 14px;
+        flex: 1 1 340px;
+        max-width: 600px;
+      }
+      .stage-box {
+        position: relative;
+        background: var(--stage);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      canvas#game {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        touch-action: none;
+        cursor: grab;
+      }
+      canvas#game:active { cursor: grabbing; }
+
+      .win-banner {
+        position: absolute;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(10, 14, 26, 0.45);
+        backdrop-filter: blur(2px);
+      }
+      .win-banner.show { display: flex; }
+      .win-card {
+        background: var(--panel);
+        border: 1px solid var(--panel-edge);
+        border-radius: 16px;
+        padding: 22px 26px;
+        text-align: center;
+        box-shadow: var(--shadow);
+        max-width: 82%;
+      }
+      .win-card h2 { margin: 0 0 6px; font-size: 1.5rem; }
+      .win-card p { margin: 0 0 14px; color: var(--ink-dim); }
+
+      .readout {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+        align-items: center;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        background: var(--btn);
+        border: 1px solid var(--btn-edge);
+        border-radius: 999px;
+        padding: 6px 12px;
+      }
+      .chip .dot {
+        width: 12px; height: 12px;
+        border-radius: 4px;
+        border: 1px solid rgba(0,0,0,0.25);
+        flex: none;
+      }
+      .gravity-note {
+        font-size: 0.85rem;
+        color: var(--ink-dim);
+        margin-left: auto;
+      }
+
+      .side {
+        flex: 1 1 250px;
+        min-width: 250px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .ctl-card {
+        background: var(--panel);
+        border: 1px solid var(--panel-edge);
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+        padding: 16px;
+      }
+      .ctl-card h2 {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        color: var(--ink-dim);
+        margin: 0 0 10px;
+      }
+      .ctl-card p.how {
+        margin: 0 0 6px;
+        font-size: 0.95rem;
+        line-height: 1.5;
+      }
+      .ctl-card p.how:last-child { margin-bottom: 0; }
+
+      .spin-row { display: flex; gap: 10px; }
+      .spin-row button { flex: 1; }
+
+      .tip-pad {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        max-width: 240px;
+        margin: 0 auto;
+      }
+      .tip-pad .pad-center {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+        color: var(--ink-dim);
+        user-select: none;
+      }
+      .tip-pad button { font-size: 1.15rem; }
+
+      button {
+        font: inherit;
+        font-weight: 700;
+        color: var(--ink);
+        background: var(--btn);
+        border: 1px solid var(--btn-edge);
+        border-radius: 12px;
+        padding: 10px 14px;
+        cursor: pointer;
+        min-width: 2.75rem;
+        transition: background 0.12s ease, transform 0.06s ease;
+      }
+      button:hover { background: var(--btn-active); }
+      button:active { transform: scale(0.96); }
+      button:disabled { opacity: 0.45; cursor: default; transform: none; }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+      }
+      button.flash {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+      }
+
+      .util-row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .util-row button { flex: 1; }
+
+      .level-picker {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+      .level-picker button {
+        flex: 1 1 150px;
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 8px;
+      }
+      .level-picker button .lvl-par {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--ink-dim);
+      }
+      .level-picker button.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+      }
+      .level-picker button.active .lvl-par { color: var(--accent-ink); opacity: 0.85; }
+
+      .win-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+      .hint-bar {
+        display: none;
+        margin-top: 12px;
+        font-size: 0.92rem;
+        line-height: 1.5;
+        background: var(--btn);
+        border: 1px dashed var(--btn-edge);
+        border-radius: 12px;
+        padding: 10px 12px;
+      }
+      .hint-bar.show { display: block; }
+
+      .keys {
+        font-size: 0.82rem;
+        color: var(--ink-dim);
+        line-height: 1.6;
+      }
+      kbd {
+        font-family: inherit;
+        font-weight: 700;
+        background: var(--btn);
+        border: 1px solid var(--btn-edge);
+        border-bottom-width: 2px;
+        border-radius: 6px;
+        padding: 1px 6px;
+        font-size: 0.78rem;
+      }
+
+      @media (max-width: 640px) {
+        .stage-card { max-width: none; }
+        .gravity-note { margin-left: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <h1>Marble Maze</h1>
+        <span class="level-tag" id="levelTag">Level 1 · “First Tilt” — a marble in a glass cube</span>
+        <div class="stats">
+          <span class="stat">Moves <b id="moves">0</b></span>
+          <span class="stat">Par <b id="parVal">3</b></span>
+        </div>
+      </header>
+
+      <nav class="level-picker" aria-label="Choose a level">
+        <button type="button" class="lvl-btn active" data-level="0">1 · First Tilt <span class="lvl-par">Par 3</span></button>
+        <button type="button" class="lvl-btn" data-level="1">2 · False Floor <span class="lvl-par">Par 5</span></button>
+        <button type="button" class="lvl-btn" data-level="2">3 · Around the Corner <span class="lvl-par">Par 7</span></button>
+      </nav>
+
+      <div class="layout">
+        <section class="stage-card" aria-label="Game board">
+          <div class="stage-box">
+            <canvas id="game" width="600" height="600" aria-label="Marble maze cube. Use the spin and tip buttons, arrow keys, swipe or drag on the cube to tip it, or twist with two fingers to spin it."></canvas>
+            <div class="win-banner" id="winBanner">
+              <div class="win-card">
+                <h2>🎉 Solved!</h2>
+                <p id="winText">You reached the goal.</p>
+                <div class="win-btns">
+                  <button class="primary" id="nextLevel" type="button">Next level →</button>
+                  <button id="playAgain" type="button">Play again</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="readout">
+            <span class="chip"><span class="dot" id="frontDot"></span>Front: <span id="frontName">Ocean</span></span>
+            <span class="chip"><span class="dot" id="downDot"></span>Down: <span id="downName">Gold</span></span>
+            <span class="gravity-note">Gravity always pulls down the front face.</span>
+          </div>
+          <div class="hint-bar" id="hintBar"></div>
+        </section>
+
+        <aside class="side">
+          <section class="ctl-card">
+            <h2>How it works</h2>
+            <p class="how">The marble lives in a real 3D cube. Physics is 2D on the
+              <b>front face</b> — the marble only rolls within its own <b>depth lane</b>
+              (the highlighted slice), and only blocks in that same lane can stop it.</p>
+            <p class="how"><b>Spin</b> turns the cube in its plane, swinging gravity
+              sideways. <b>Tip</b> brings a new face to the front — a corridor that ran
+              away from you can become the floor the marble falls along.</p>
+          </section>
+
+          <section class="ctl-card">
+            <h2>Spin — same face, new gravity</h2>
+            <div class="spin-row">
+              <button id="spinCcw" type="button" aria-label="Spin cube counterclockwise">⟲ Spin</button>
+              <button id="spinCw" type="button" aria-label="Spin cube clockwise">Spin ⟳</button>
+            </div>
+            <p class="keys" style="margin: 10px 0 0;">On the cube: twist with two fingers to spin.</p>
+          </section>
+
+          <section class="ctl-card">
+            <h2>Tip — bring a new face front</h2>
+            <div class="tip-pad">
+              <span></span>
+              <button id="tipUp" type="button" aria-label="Pull cube up, like swiping up; bottom face comes to front">▲</button>
+              <span></span>
+              <button id="tipLeft" type="button" aria-label="Pull cube left, like swiping left; right face comes to front">◀</button>
+              <span class="pad-center" aria-hidden="true">◆</span>
+              <button id="tipRight" type="button" aria-label="Pull cube right, like swiping right; left face comes to front">▶</button>
+              <span></span>
+              <button id="tipDown" type="button" aria-label="Pull cube down, like swiping down; top face comes to front">▼</button>
+              <span></span>
+            </div>
+          </section>
+
+          <section class="ctl-card">
+            <div class="util-row">
+              <button id="undoBtn" type="button">↩ Undo</button>
+              <button id="resetBtn" type="button">↺ Reset</button>
+              <button id="hintBtn" type="button">Hint</button>
+            </div>
+            <p class="keys" style="margin: 12px 0 0;">
+              Keys: <kbd>Q</kbd>/<kbd>E</kbd> spin · <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> or
+              <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> tip · <kbd>R</kbd> reset · <kbd>U</kbd> undo ·
+              <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> switch level.
+              The tip arrows and keys pull the cube in that direction, exactly
+              like swiping or dragging on the cube with a finger or mouse —
+              press <kbd>→</kbd>, swipe right, or drag right and the front face
+              follows right. Twist with two fingers on the cube to spin it.
+            </p>
+          </section>
+        </aside>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+
+      /* ============================================================
+         Marble Maze — tilt-cube physics
+         - True 3D voxel grid: every block, the marble and the goal
+           have integer (x, y, z) cells inside an N x N x N cube.
+         - Orientation is a basis: R = local axis pointing screen-right,
+           U = local axis pointing screen-up, V = local axis pointing
+           out of the screen toward the viewer (the front face).
+         - Physics is 2D in the plane of the front face: gravity is -U,
+           and the marble slides in a straight line along -U. Its V
+           coordinate (depth lane) never changes during a slide, so a
+           block can only stop it if it truly shares that lane.
+         - Spin rotates about V (gravity swings inside the same plane).
+           Tip rotates about R or U (a new face comes to the front, so
+           a former depth axis joins the physics plane).
+         ============================================================ */
+
+      var N = 4;
+
+      /* Every level's par is the true minimum, proven by a BFS solver
+         run over this exact physics (marble position x 24 orientations,
+         initial drop included). Hints follow the solver's shortest line,
+         written in the unified pull-the-cube input language: the Tip
+         arrows below are the tip-pad buttons / arrow keys / swipe
+         direction, not internal rotation names. */
+      var LEVELS = [
+        {
+          name: "First Tilt",
+          tag: "a marble in a glass cube",
+          par: 3,
+          start: [0, 3, 0],
+          goal: [3, 0, 3],
+          walls: [
+            [1, 2, 1], [2, 1, 2], [0, 2, 3], [1, 3, 2],
+            [2, 3, 1], [3, 2, 3], [3, 0, 0], [0, 0, 3]
+          ],
+          hint: "A clean line through this level: let the marble drop, <b>Spin ⟳</b> so it " +
+            "rolls along the floor, <b>Tip ▼</b> so the depth corridor becomes a " +
+            "downhill run, then <b>Tip ▲</b> to drop it onto the goal."
+        },
+        {
+          name: "False Floor",
+          tag: "that platform is not in your lane",
+          par: 5,
+          start: [1, 3, 1],
+          goal: [0, 3, 3],
+          walls: [
+            [1, 2, 2], [3, 0, 3], [0, 2, 3],
+            [1, 3, 3], [0, 2, 1], [0, 3, 1]
+          ],
+          hint: "Watch the opening drop: the block that looks like a platform under the " +
+            "marble sits in the <b>front lane</b>, so the marble falls straight past it. " +
+            "The line: <b>Spin ⟳</b> to roll along the floor, <b>Tip ▼</b> to run down the " +
+            "depth corridor, <b>Tip ▼</b> again to run along the new lane, <b>Spin ⟳</b> to " +
+            "climb the side column, then <b>Tip ▲</b> to drop through the shaft onto the goal."
+        },
+        {
+          name: "Around the Corner",
+          tag: "the goal hides in a walled pocket",
+          par: 7,
+          start: [0, 3, 0],
+          goal: [1, 1, 3],
+          walls: [
+            [2, 1, 3], [1, 0, 3], [1, 2, 3],
+            [3, 3, 0], [0, 3, 1], [1, 0, 1]
+          ],
+          hint: "The goal sits in a pocket walled on every side but one — the only way in " +
+            "is along the <b>depth corridor</b> behind it, so take the long way around: " +
+            "<b>Spin ⟳</b> along the bottom, <b>Tip ▼</b> down the depth corridor, " +
+            "<b>Spin ⟳</b> to climb the far column, <b>Spin ⟳</b> again across the top, " +
+            "<b>Tip ▼</b> along the top edge, <b>Spin ⟳</b> to drop down the near column, " +
+            "then <b>Tip ▼</b> through the corridor into the pocket."
+        }
+      ];
+
+      var levelIndex = 0;
+      var LEVEL = LEVELS[0];
+
+      var WALLSET = {};
+      function buildWallset() {
+        WALLSET = {};
+        LEVEL.walls.forEach(function (w) { WALLSET[w.join(",")] = true; });
+      }
+      buildWallset();
+      function isWall(x, y, z) { return !!WALLSET[x + "," + y + "," + z]; }
+      function inBounds(x, y, z) {
+        return x >= 0 && x < N && y >= 0 && y < N && z >= 0 && z < N;
+      }
+
+      /* Face colors, keyed by local axis direction. */
+      var FACES = {
+        "1,0,0":  { name: "Ember",  color: "#e0653a" },
+        "-1,0,0": { name: "Violet", color: "#8b5cf6" },
+        "0,1,0":  { name: "Leaf",   color: "#43b581" },
+        "0,-1,0": { name: "Gold",   color: "#d9a521" },
+        "0,0,1":  { name: "Ocean",  color: "#3a8dde" },
+        "0,0,-1": { name: "Teal",   color: "#17a398" }
+      };
+      function faceOf(vec) { return FACES[vec.join(",")]; }
+
+      function neg(v) { return [-v[0], -v[1], -v[2]]; }
+
+      /* Each move returns the new basis [R, U, V]. */
+      var MOVES = {
+        spin_cw:  function (b) { return [b[1], neg(b[0]), b[2]]; },
+        spin_ccw: function (b) { return [neg(b[1]), b[0], b[2]]; },
+        tip_right: function (b) { return [neg(b[2]), b[1], b[0]]; },
+        tip_left:  function (b) { return [b[2], b[1], neg(b[0])]; },
+        tip_up:    function (b) { return [b[0], neg(b[2]), b[1]]; },
+        tip_down:  function (b) { return [b[0], b[2], neg(b[1])]; }
+      };
+
+      /* Slide the marble along gravity (-U). Returns {path, win}. */
+      function slidePath(pos, basis) {
+        var g = neg(basis[1]);
+        var path = [[pos[0], pos[1], pos[2]]];
+        var p = [pos[0], pos[1], pos[2]];
+        if (p[0] === LEVEL.goal[0] && p[1] === LEVEL.goal[1] && p[2] === LEVEL.goal[2]) {
+          return { path: path, win: true };
+        }
+        while (true) {
+          var nx = p[0] + g[0], ny = p[1] + g[1], nz = p[2] + g[2];
+          if (!inBounds(nx, ny, nz) || isWall(nx, ny, nz)) break;
+          p = [nx, ny, nz];
+          path.push([nx, ny, nz]);
+          if (nx === LEVEL.goal[0] && ny === LEVEL.goal[1] && nz === LEVEL.goal[2]) {
+            return { path: path, win: true };
+          }
+        }
+        return { path: path, win: false };
+      }
+
+      /* ---------------- State ---------------- */
+      var IDENTITY = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+      var basis = IDENTITY.map(function (v) { return v.slice(); });
+      var marbleCell = LEVEL.start.slice();   /* logical cell */
+      var marblePos = LEVEL.start.slice();    /* float pos for rendering */
+      var moveCount = 0;
+      var busy = false;
+      var won = false;
+      var undoStack = [];
+      var particles = [];
+      var resetGen = 0; /* bumped by reset(); stale animation timers check it */
+
+      var reducedMotion = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var ROT_MS = reducedMotion ? 40 : 380;
+      var SLIDE_MS_PER_CELL = reducedMotion ? 10 : 85;
+
+      /* Animation state: rotation interpolation between two bases. */
+      var anim = null; /* {from, to, move, t0, dur, onDone} */
+      var slideAnim = null; /* {path, idx, t0, dur, win, onDone} */
+
+      function easeInOut(t) {
+        return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      }
+      function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+
+      /* View coordinates of a local point under the *displayed* basis.
+         During a rotation animation we rotate the from-basis view
+         coordinates about the relevant view axis by the eased angle,
+         which lands exactly on the to-basis coordinates at t = 1. */
+      function viewCoords(p, dispBasis, moveName, t) {
+        var R = dispBasis[0], U = dispBasis[1], V = dispBasis[2];
+        var a = p[0] * R[0] + p[1] * R[1] + p[2] * R[2];
+        var b = p[0] * U[0] + p[1] * U[1] + p[2] * U[2];
+        var c = p[0] * V[0] + p[1] * V[1] + p[2] * V[2];
+        /* A negative basis axis mirrors its coordinate: raw dot products
+           land in [-(N-1), 0], so shift them back into [0, N-1]. Display
+           coordinates are then a rigid (rotation + offset) image of the
+           cube, and animations rotate them about the cube's centre. */
+        if (R[0] + R[1] + R[2] < 0) a += N - 1;
+        if (U[0] + U[1] + U[2] < 0) b += N - 1;
+        if (V[0] + V[1] + V[2] < 0) c += N - 1;
+        if (!moveName || t <= 0) return [a, b, c];
+        var th = easeInOut(Math.min(1, t)) * Math.PI / 2;
+        var cos = Math.cos(th), sin = Math.sin(th);
+        var ctr = (N - 1) / 2;
+        var ar = a - ctr, br = b - ctr, cr = c - ctr;
+        var x, y;
+        switch (moveName) {
+          case "spin_cw":
+            x = ar * cos + br * sin; y = -ar * sin + br * cos; return [x + ctr, y + ctr, c];
+          case "spin_ccw":
+            x = ar * cos - br * sin; y = ar * sin + br * cos; return [x + ctr, y + ctr, c];
+          case "tip_right":
+            x = ar * cos - cr * sin; y = ar * sin + cr * cos; return [x + ctr, b, y + ctr];
+          case "tip_left":
+            x = ar * cos + cr * sin; y = -ar * sin + cr * cos; return [x + ctr, b, y + ctr];
+          case "tip_up":
+            x = br * cos - cr * sin; y = br * sin + cr * cos; return [a, x + ctr, y + ctr];
+          case "tip_down":
+            x = br * cos + cr * sin; y = -br * sin + cr * cos; return [a, x + ctr, y + ctr];
+        }
+        return [a, b, c];
+      }
+
+      function currentDisplay() {
+        if (anim) {
+          var t = (performance.now() - anim.t0) / anim.dur;
+          return { basis: anim.from, move: anim.move, t: t };
+        }
+        return { basis: basis, move: null, t: 0 };
+      }
+
+      /* ---------------- Game flow ---------------- */
+      var movesEl = document.getElementById("moves");
+      var winBanner = document.getElementById("winBanner");
+      var winText = document.getElementById("winText");
+
+      function updateReadout() {
+        var front = faceOf(basis[2]);
+        var down = faceOf(neg(basis[1]));
+        document.getElementById("frontDot").style.background = front.color;
+        document.getElementById("frontName").textContent = front.name;
+        document.getElementById("downDot").style.background = down.color;
+        document.getElementById("downName").textContent = down.name;
+        movesEl.textContent = moveCount;
+      }
+
+      function snapshot() {
+        return {
+          basis: basis.map(function (v) { return v.slice(); }),
+          cell: marbleCell.slice(),
+          moves: moveCount
+        };
+      }
+
+      function doMove(name) {
+        if (busy || won) return;
+        undoStack.push(snapshot());
+        moveCount++; /* every rotation counts, even if the marble can't roll */
+        movesEl.textContent = moveCount;
+        busy = true;
+        var gen = resetGen;
+        var from = basis.map(function (v) { return v.slice(); });
+        var to = MOVES[name](basis);
+        anim = { from: from, to: to, move: name, t0: performance.now(), dur: ROT_MS };
+        setTimeout(function () {
+          if (gen !== resetGen) return; /* a reset / level switch superseded this move */
+          basis = to;
+          anim = null;
+          updateReadout();
+          startSlide(true);
+        }, ROT_MS + 20);
+      }
+
+      function startSlide(countMove) {
+        var gen = resetGen;
+        var res = slidePath(marbleCell, basis);
+        if (res.path.length <= 1) {
+          if (res.win) return finishWin();
+          busy = false;
+          return;
+        }
+        slideAnim = {
+          path: res.path, idx: 0,
+          t0: performance.now(),
+          dur: SLIDE_MS_PER_CELL * (res.path.length - 1),
+          win: res.win
+        };
+        var total = slideAnim.dur;
+        setTimeout(function () {
+          if (gen !== resetGen) return; /* superseded by a reset / level switch */
+          var last = res.path[res.path.length - 1];
+          marbleCell = last.slice();
+          marblePos = last.slice();
+          slideAnim = null;
+          if (res.win) return finishWin();
+          busy = false;
+        }, total + 20);
+      }
+
+      var nextLevelBtn = document.getElementById("nextLevel");
+
+      function finishWin() {
+        /* moveCount was already incremented in doMove for this rotation. */
+        won = true;
+        busy = false;
+        movesEl.textContent = moveCount;
+        var isLast = levelIndex >= LEVELS.length - 1;
+        winText.textContent = "You rolled the marble onto the goal in " +
+          moveCount + (moveCount === 1 ? " move" : " moves") +
+          " (par " + LEVEL.par + ")." +
+          (isLast ? " That's every level — nice solving!" : "");
+        nextLevelBtn.style.display = isLast ? "none" : "";
+        winBanner.classList.add("show");
+        burstConfetti();
+      }
+
+      function reset() {
+        resetGen++;
+        anim = null; slideAnim = null;
+        basis = IDENTITY.map(function (v) { return v.slice(); });
+        marbleCell = LEVEL.start.slice();
+        marblePos = LEVEL.start.slice();
+        moveCount = 0;
+        won = false;
+        undoStack = [];
+        particles = [];
+        winBanner.classList.remove("show");
+        updateReadout();
+        busy = true;
+        /* Opening drop: teaches gravity before the first input. */
+        setTimeout(function () { startSlide(false); }, 350);
+      }
+
+      function undo() {
+        if (busy || !undoStack.length) return;
+        var s = undoStack.pop();
+        basis = s.basis;
+        marbleCell = s.cell.slice();
+        marblePos = s.cell.slice();
+        moveCount = s.moves;
+        won = false;
+        winBanner.classList.remove("show");
+        updateReadout();
+      }
+
+      /* Switch levels: swap the voxel data, refresh every per-level
+         label (name, par, hint, selector state), then run the normal
+         reset so the move counter, undo stack and win banner all
+         start clean for the new level. */
+      var hintBarEl = document.getElementById("hintBar");
+      var hintBtnEl = document.getElementById("hintBtn");
+      function setLevel(i) {
+        if (i < 0 || i >= LEVELS.length) return;
+        levelIndex = i;
+        LEVEL = LEVELS[i];
+        buildWallset();
+        document.getElementById("levelTag").textContent =
+          "Level " + (i + 1) + " · “" + LEVEL.name + "” — " + LEVEL.tag;
+        document.getElementById("parVal").textContent = LEVEL.par;
+        hintBarEl.innerHTML = LEVEL.hint;
+        hintBarEl.classList.remove("show");
+        hintBtnEl.classList.remove("flash");
+        var btns = document.querySelectorAll(".lvl-btn");
+        for (var b = 0; b < btns.length; b++) {
+          var active = Number(btns[b].getAttribute("data-level")) === i;
+          btns[b].classList.toggle("active", active);
+          btns[b].setAttribute("aria-pressed", active ? "true" : "false");
+        }
+        reset();
+      }
+
+      /* ---------------- Confetti ---------------- */
+      var CONFETTI_COLORS = ["#e0653a", "#8b5cf6", "#43b581", "#d9a521", "#3a8dde", "#17a398"];
+      function burstConfetti() {
+        /* Particles live in local cube space; "up" is the current U axis
+           and gravity pulls along -U, so the burst behaves in any
+           orientation. Moves are locked once won, so the basis is stable. */
+        var up = basis[1];
+        for (var i = 0; i < 70; i++) {
+          var spread = [
+            (Math.random() - 0.5) * 3.2,
+            (Math.random() - 0.5) * 3.2,
+            (Math.random() - 0.5) * 3.2
+          ];
+          var v = [
+            spread[0] + up[0] * (Math.random() * 2.5 + 2),
+            spread[1] + up[1] * (Math.random() * 2.5 + 2),
+            spread[2] + up[2] * (Math.random() * 2.5 + 2)
+          ];
+          particles.push({
+            p: LEVEL.goal.slice(),
+            v: v,
+            life: 1,
+            decay: 0.008 + Math.random() * 0.01,
+            color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+            size: 0.08 + Math.random() * 0.1
+          });
+        }
+      }
+
+      /* ---------------- Rendering (Canvas 2D, painter's algorithm) ---------------- */
+      var canvas = document.getElementById("game");
+      var ctx = canvas.getContext("2d");
+
+      function fitCanvas() {
+        var rect = canvas.getBoundingClientRect();
+        var dpr = window.devicePixelRatio || 1;
+        var size = Math.max(200, Math.round(rect.width));
+        canvas.width = size * dpr;
+        canvas.height = size * dpr;
+      }
+      window.addEventListener("resize", fitCanvas);
+
+      function draw(now) {
+        var W = canvas.width;
+        if (!W) return;
+        ctx.clearRect(0, 0, W, W);
+        var cell = W / (N + 1.35);
+        var offX = cell * 0.17, offY = cell * 0.17; /* oblique depth shift per layer */
+        var cx = W / 2, cy = W / 2;
+        var disp = currentDisplay();
+
+        function project(p) {
+          var v = viewCoords(p, disp.basis, disp.move, disp.t);
+          var sx = cx + (v[0] - (N - 1) / 2) * cell + (v[2] - (N - 1)) * offX;
+          var sy = cy - (v[1] - (N - 1) / 2) * cell - (v[2] - (N - 1)) * offY;
+          return { x: sx, y: sy, a: v[0], b: v[1], c: v[2] };
+        }
+
+        /* Marble's current depth lane (in view coords). */
+        var mView = viewCoords(marblePos, disp.basis, disp.move, disp.t);
+        var laneC = Math.round(mView[2]);
+
+        /* --- Lane plane: the slice physics is happening in ---
+           Built in view space (fixed view depth), since local depth
+           varies with orientation. */
+        var laneCorners = viewPlaneCorners(disp, laneC, project);
+        ctx.beginPath();
+        laneCorners.forEach(function (pt, i) {
+          if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = "rgba(127, 170, 255, 0.10)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(127, 170, 255, 0.35)";
+        ctx.lineWidth = Math.max(1, W / 500);
+        ctx.stroke();
+        /* Lane grid lines */
+        ctx.strokeStyle = "rgba(127, 170, 255, 0.13)";
+        for (var gi = 1; gi < N; gi++) {
+          var g1 = viewPlanePoint(disp, gi - 0.5, -0.52, laneC, project);
+          var g2 = viewPlanePoint(disp, gi - 0.5, N - 0.48, laneC, project);
+          ctx.beginPath(); ctx.moveTo(g1.x, g1.y); ctx.lineTo(g2.x, g2.y); ctx.stroke();
+          var g3 = viewPlanePoint(disp, -0.52, gi - 0.5, laneC, project);
+          var g4 = viewPlanePoint(disp, N - 0.48, gi - 0.5, laneC, project);
+          ctx.beginPath(); ctx.moveTo(g3.x, g3.y); ctx.lineTo(g4.x, g4.y); ctx.stroke();
+        }
+
+        /* --- Cube shell --- */
+        drawShell(project, disp, -0.52, "rgba(140,150,175,0.35)", false);
+        drawShell(project, disp, N - 0.48, faceOf(disp.basis[2]).color, true);
+
+        /* --- Painter's algorithm: back layers first --- */
+        var items = [];
+        LEVEL.walls.forEach(function (w) {
+          items.push({ kind: "wall", p: w, pr: project(w) });
+        });
+        items.push({ kind: "goal", p: LEVEL.goal, pr: project(LEVEL.goal) });
+        items.push({ kind: "marble", p: marblePos, pr: project(marblePos) });
+        items.sort(function (i1, i2) {
+          if (i1.pr.c !== i2.pr.c) return i1.pr.c - i2.pr.c;
+          if (i1.pr.b !== i2.pr.b) return i1.pr.b - i2.pr.b;
+          var order = { wall: 0, goal: 1, marble: 2 };
+          return order[i1.kind] - order[i2.kind];
+        });
+
+        items.forEach(function (it) {
+          if (it.kind === "wall") drawBlock(it.pr, cell, laneC);
+          else if (it.kind === "goal") drawGoal(it.pr, cell, now);
+          else drawMarble(it.pr, cell);
+        });
+
+        /* --- Confetti --- */
+        if (particles.length) {
+          var gLocal = neg(basis[1]);
+          particles = particles.filter(function (pt) { return pt.life > 0; });
+          particles.forEach(function (pt) {
+            pt.v[0] += gLocal[0] * 0.09; pt.v[1] += gLocal[1] * 0.09; pt.v[2] += gLocal[2] * 0.09;
+            pt.p[0] += pt.v[0] * 0.03; pt.p[1] += pt.v[1] * 0.03; pt.p[2] += pt.v[2] * 0.03;
+            pt.life -= pt.decay;
+            var pr = project(pt.p);
+            ctx.globalAlpha = Math.max(0, pt.life);
+            ctx.fillStyle = pt.color;
+            var s = pt.size * cell;
+            ctx.fillRect(pr.x - s / 2, pr.y - s / 2, s, s * 0.62);
+            ctx.globalAlpha = 1;
+          });
+        }
+      }
+
+      /* Project a point given in *view* coordinates (a, b, c) by converting
+         back through the displayed basis (basis vectors are orthonormal
+         axis permutations, so the transpose is the inverse). */
+      function viewPlanePoint(disp, a, b, c, project) {
+        var R = disp.basis[0], U = disp.basis[1], V = disp.basis[2];
+        /* Undo the negative-axis display shift to get raw view coords. */
+        var ra = (R[0] + R[1] + R[2] < 0) ? a - (N - 1) : a;
+        var rb = (U[0] + U[1] + U[2] < 0) ? b - (N - 1) : b;
+        var rc = (V[0] + V[1] + V[2] < 0) ? c - (N - 1) : c;
+        var local = [
+          ra * R[0] + rb * U[0] + rc * V[0],
+          ra * R[1] + rb * U[1] + rc * V[1],
+          ra * R[2] + rb * U[2] + rc * V[2]
+        ];
+        /* During rotation animation, project() re-applies the rotation,
+           so feed it the from-basis local point: project expects local
+           coords under disp.basis, which is exactly what we built. */
+        return project(local);
+      }
+      function viewPlaneCorners(disp, c, project) {
+        return [
+          viewPlanePoint(disp, -0.52, -0.52, c, project),
+          viewPlanePoint(disp, N - 0.48, -0.52, c, project),
+          viewPlanePoint(disp, N - 0.48, N - 0.48, c, project),
+          viewPlanePoint(disp, -0.52, N - 0.48, c, project)
+        ];
+      }
+
+      function drawShell(project, disp, cVal, color, isFront) {
+        var pts = viewPlaneCorners(disp, cVal, project);
+        ctx.beginPath();
+        pts.forEach(function (pt, i) {
+          if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.closePath();
+        if (isFront) {
+          ctx.fillStyle = "rgba(255,255,255,0.045)";
+          ctx.fill();
+          ctx.lineWidth = Math.max(2, canvas.width / 220);
+        } else {
+          ctx.lineWidth = Math.max(1, canvas.width / 500);
+        }
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = isFront ? 0.9 : 0.6;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        /* Corner connectors between back and front shells */
+        if (isFront) {
+          var back = viewPlaneCorners(disp, -0.52, project);
+          ctx.strokeStyle = "rgba(140,150,175,0.30)";
+          ctx.lineWidth = Math.max(1, canvas.width / 500);
+          for (var i = 0; i < 4; i++) {
+            ctx.beginPath();
+            ctx.moveTo(back[i].x, back[i].y);
+            ctx.lineTo(pts[i].x, pts[i].y);
+            ctx.stroke();
+          }
+        }
+      }
+
+      function roundRectPath(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function drawBlock(pr, cell, laneC) {
+        var s = cell * 0.94;
+        var x = pr.x - s / 2, y = pr.y - s / 2;
+        var depthT = pr.c / (N - 1); /* 0 = back, 1 = front */
+        var inLane = Math.round(pr.c) === laneC;
+        var light = 30 + depthT * 20;
+        ctx.globalAlpha = inLane ? 1 : 0.45 + depthT * 0.2;
+        var grad = ctx.createLinearGradient(x, y, x, y + s);
+        grad.addColorStop(0, "hsl(228, 32%, " + (light + 12) + "%)");
+        grad.addColorStop(1, "hsl(228, 34%, " + light + "%)");
+        roundRectPath(x, y, s, s, s * 0.14);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.strokeStyle = inLane ? "rgba(190,205,240,0.55)" : "rgba(160,175,205,0.35)";
+        ctx.lineWidth = Math.max(1, cell * 0.02);
+        ctx.stroke();
+        /* top bevel highlight */
+        ctx.beginPath();
+        ctx.moveTo(x + s * 0.1, y + s * 0.09);
+        ctx.lineTo(x + s * 0.9, y + s * 0.09);
+        ctx.strokeStyle = "rgba(255,255,255,0.28)";
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      function drawGoal(pr, cell, now) {
+        var pulse = 1 + 0.08 * Math.sin(now / 320);
+        var r = cell * 0.34 * pulse;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, r * 1.45, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(67, 181, 129, 0.16)";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2);
+        ctx.strokeStyle = "#43b581";
+        ctx.lineWidth = Math.max(2, cell * 0.055);
+        ctx.stroke();
+        /* diamond core */
+        ctx.beginPath();
+        ctx.moveTo(pr.x, pr.y - r * 0.52);
+        ctx.lineTo(pr.x + r * 0.52, pr.y);
+        ctx.lineTo(pr.x, pr.y + r * 0.52);
+        ctx.lineTo(pr.x - r * 0.52, pr.y);
+        ctx.closePath();
+        ctx.fillStyle = "#43b581";
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawMarble(pr, cell) {
+        var r = cell * 0.35;
+        /* soft shadow, offset along screen-down */
+        ctx.beginPath();
+        ctx.ellipse(pr.x + r * 0.16, pr.y + r * 0.78, r * 0.82, r * 0.3, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(8, 10, 20, 0.28)";
+        ctx.fill();
+        var grad = ctx.createRadialGradient(
+          pr.x - r * 0.38, pr.y - r * 0.42, r * 0.12,
+          pr.x, pr.y, r * 1.05
+        );
+        grad.addColorStop(0, "#ffe9c9");
+        grad.addColorStop(0.35, "#f5a83d");
+        grad.addColorStop(0.75, "#d97a16");
+        grad.addColorStop(1, "#a85408");
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(120, 58, 4, 0.55)";
+        ctx.lineWidth = Math.max(1, cell * 0.02);
+        ctx.stroke();
+        /* specular dot */
+        ctx.beginPath();
+        ctx.arc(pr.x - r * 0.36, pr.y - r * 0.42, r * 0.16, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.fill();
+      }
+
+      /* Slide animation ticker: interpolate marblePos along the path.
+         The next frame is scheduled first, so a transient draw error
+         can never permanently blank the board. */
+      function tick(now) {
+        requestAnimationFrame(tick);
+        if (slideAnim) {
+          var t = Math.min(1, (now - slideAnim.t0) / Math.max(1, slideAnim.dur));
+          var totalCells = slideAnim.path.length - 1;
+          var f = easeOut(t) * totalCells;
+          var idx = Math.min(totalCells - 1, Math.floor(f));
+          var frac = f - idx;
+          var p0 = slideAnim.path[idx], p1 = slideAnim.path[idx + 1];
+          marblePos = [
+            p0[0] + (p1[0] - p0[0]) * frac,
+            p0[1] + (p1[1] - p0[1]) * frac,
+            p0[2] + (p1[2] - p0[2]) * frac
+          ];
+        }
+        draw(now);
+      }
+
+      /* ---------------- Input ---------------- */
+      function bind(id, move) {
+        document.getElementById(id).addEventListener("click", function () { doMove(move); });
+      }
+      bind("spinCw", "spin_cw");
+      bind("spinCcw", "spin_ccw");
+      /* Tip arrows use the same pull-the-cube system as a touch swipe:
+         pressing ▶ pulls the front face right, exactly like swiping
+         right, which is the internal tip_left rotation. Likewise
+         ◀ = swipe left, ▼ = swipe down, ▲ = swipe up. */
+      bind("tipUp", "tip_down");
+      bind("tipDown", "tip_up");
+      bind("tipLeft", "tip_right");
+      bind("tipRight", "tip_left");
+
+      document.getElementById("resetBtn").addEventListener("click", reset);
+      document.getElementById("playAgain").addEventListener("click", reset);
+      document.getElementById("undoBtn").addEventListener("click", undo);
+      document.getElementById("nextLevel").addEventListener("click", function () {
+        setLevel(levelIndex + 1);
+      });
+      var lvlBtns = document.querySelectorAll(".lvl-btn");
+      for (var li = 0; li < lvlBtns.length; li++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            setLevel(Number(btn.getAttribute("data-level")));
+          });
+        })(lvlBtns[li]);
+      }
+      var hintBar = document.getElementById("hintBar");
+      var hintBtn = document.getElementById("hintBtn");
+      hintBtn.addEventListener("click", function () {
+        hintBar.classList.toggle("show");
+        hintBtn.classList.toggle("flash", hintBar.classList.contains("show"));
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.repeat) return;
+        var k = e.key.toLowerCase();
+        if (k === "q") doMove("spin_ccw");
+        else if (k === "e") doMove("spin_cw");
+        /* Arrow keys (and WASD) pull the cube the same way a swipe in
+           that direction does: ArrowRight = swipe right = tip_left. */
+        else if (k === "arrowup" || k === "w") { doMove("tip_down"); e.preventDefault(); }
+        else if (k === "arrowdown" || k === "s") { doMove("tip_up"); e.preventDefault(); }
+        else if (k === "arrowleft" || k === "a") { doMove("tip_right"); e.preventDefault(); }
+        else if (k === "arrowright" || k === "d") { doMove("tip_left"); e.preventDefault(); }
+        else if (k === "r") reset();
+        else if (k === "u" || k === "z") undo();
+        else if (k === "1" || k === "2" || k === "3") setLevel(Number(k) - 1);
+      });
+
+      /* Gestures on the cube:
+         - One finger swipe / mouse drag tips it. Every drag pulls the
+           cube — touch, pen, and mouse alike: the front face follows
+           your finger or cursor, as if you grabbed and pulled it —
+           dragging right is the internal tip_left rotation, dragging
+           down is tip_up, and so on. The tip-pad arrows and the
+           keyboard arrow keys use this same pull system (see their
+           bindings above), so ▶, ArrowRight, a rightward swipe, and a
+           rightward mouse drag all do exactly the same thing.
+         - Two-finger twist spins it, like rotating a photo: twist
+           clockwise for a clockwise spin, counterclockwise for the
+           reverse. One spin per gesture — lift both fingers to twist
+           again. A second finger landing cancels any one-finger swipe
+           in progress, so a twist and a tip can never both fire. */
+      var activePointers = {}; /* pointerId -> {x, y, pointerType} */
+      var swipeStart = null;   /* {id, x, y, pointerType} */
+      var twist = null;        /* {ids: [idA, idB], startAngle, fired} */
+      var twistSpent = false;  /* a twist fired; re-arms when all fingers lift */
+      var TWIST_THRESHOLD = 35 * Math.PI / 180; /* radians of twist to spin */
+
+      function touchPointerIds() {
+        return Object.keys(activePointers).filter(function (id) {
+          return activePointers[id].pointerType !== "mouse";
+        });
+      }
+      function pointerAngle(idA, idB) {
+        var a = activePointers[idA], b = activePointers[idB];
+        return Math.atan2(b.y - a.y, b.x - a.x);
+      }
+      function pointerDistance(idA, idB) {
+        var a = activePointers[idA], b = activePointers[idB];
+        return Math.hypot(b.x - a.x, b.y - a.y);
+      }
+
+      canvas.addEventListener("pointerdown", function (e) {
+        activePointers[e.pointerId] = {
+          x: e.clientX, y: e.clientY, pointerType: e.pointerType
+        };
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* optional */ }
+        if (e.pointerType === "mouse") {
+          if (!swipeStart && !twist) {
+            swipeStart = { id: e.pointerId, x: e.clientX, y: e.clientY, pointerType: e.pointerType };
+          }
+          return;
+        }
+        var ids = touchPointerIds();
+        if (ids.length === 1) {
+          if (!twistSpent && !swipeStart) {
+            swipeStart = { id: e.pointerId, x: e.clientX, y: e.clientY, pointerType: e.pointerType };
+          }
+        } else if (ids.length === 2) {
+          /* Second finger: this is a twist now, not a tip swipe. */
+          swipeStart = null;
+          if (!twistSpent) {
+            twist = { ids: ids, startAngle: pointerAngle(ids[0], ids[1]), fired: false };
+          }
+        }
+        /* A third finger changes nothing: the first two own the twist. */
+      });
+
+      canvas.addEventListener("pointermove", function (e) {
+        var p = activePointers[e.pointerId];
+        if (!p) return;
+        p.x = e.clientX;
+        p.y = e.clientY;
+        if (!twist || twist.fired) return;
+        if (!activePointers[twist.ids[0]] || !activePointers[twist.ids[1]]) return;
+        /* Fingers nearly touching make the angle too noisy to trust. */
+        if (pointerDistance(twist.ids[0], twist.ids[1]) < 40) return;
+        var delta = pointerAngle(twist.ids[0], twist.ids[1]) - twist.startAngle;
+        while (delta > Math.PI) delta -= Math.PI * 2;
+        while (delta < -Math.PI) delta += Math.PI * 2;
+        /* Screen y points down, so a growing angle is a clockwise twist. */
+        if (Math.abs(delta) < TWIST_THRESHOLD) return;
+        twist.fired = true;
+        twistSpent = true;
+        doMove(delta > 0 ? "spin_cw" : "spin_ccw");
+      });
+
+      function endPointer(e, isCancel) {
+        var wasSwipe = swipeStart && swipeStart.id === e.pointerId;
+        var dx = 0, dy = 0;
+        if (wasSwipe && !isCancel) {
+          dx = e.clientX - swipeStart.x;
+          dy = e.clientY - swipeStart.y;
+        }
+        if (wasSwipe) swipeStart = null;
+        delete activePointers[e.pointerId];
+        if (twist && twist.ids.indexOf(String(e.pointerId)) !== -1) {
+          /* One twist finger lifted: the gesture is over, and the
+             remaining finger does not become a tip swipe. */
+          twist = null;
+        }
+        if (touchPointerIds().length === 0) {
+          twist = null;
+          twistSpent = false;
+        }
+        if (!wasSwipe || isCancel) return;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+        /* Pull-the-cube mapping, same for touch, pen, and mouse:
+           dragging right pulls the front face right (tip_left),
+           dragging down pulls it down (tip_up), and so on — exactly
+           what the matching tip-pad arrow / arrow key does. */
+        dx = -dx; dy = -dy;
+        if (Math.abs(dx) > Math.abs(dy)) doMove(dx > 0 ? "tip_right" : "tip_left");
+        else doMove(dy > 0 ? "tip_down" : "tip_up");
+      }
+      canvas.addEventListener("pointerup", function (e) { endPointer(e, false); });
+      canvas.addEventListener("pointercancel", function (e) { endPointer(e, true); });
+
+      /* ---------------- Go ---------------- */
+      fitCanvas();
+      updateReadout();
+      requestAnimationFrame(tick);
+      setLevel(0);
+    </script>
+  </body>
+</html>
