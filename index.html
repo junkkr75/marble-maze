@@ -181,7 +181,11 @@
         gap: 18px;
         align-items: flex-start;
         flex-wrap: wrap;
+        margin-bottom: 16px;
       }
+      /* Page order: header, stage + controls, level selector,
+         collapsed how-it-works last. */
+      .level-picker { margin-bottom: 16px; }
 
       /* ---------- Stage ---------- */
       .stage-card {
@@ -289,25 +293,39 @@
       .wrap:fullscreen, .wrap:-webkit-full-screen {
         background-color: var(--bg);
       }
+      /* The body's fixed-attachment gradient stack sits behind the
+         fullscreen element; drop it during fullscreen so entry does
+         not repaint it at full-screen size. */
+      body:has(.wrap.is-fullscreen) {
+        background-image: none;
+        background-attachment: scroll;
+      }
       .wrap.is-fullscreen {
         max-width: none;
         width: 100%;
         height: 100%;
         overflow-y: auto;
+        overscroll-behavior: contain;
+        /* Solid background only: repainting layered repeating gradients
+           over a full-screen scroll container is needless GPU work on
+           phones (and a plausible contributor to fullscreen crashes). */
         background-color: var(--bg);
-        background-image:
-          repeating-linear-gradient(30deg, var(--pattern) 0 1px, transparent 1px 34px),
-          repeating-linear-gradient(-30deg, var(--pattern) 0 1px, transparent 1px 34px),
-          linear-gradient(180deg, var(--bg), var(--bg-deep));
+        background-image: none;
         padding: 14px 16px 20px;
       }
       .wrap.is-fullscreen .level-picker { display: none; }
       .wrap.is-fullscreen .how-card,
       .wrap.is-fullscreen .keys { display: none; }
       .wrap.is-fullscreen .layout { justify-content: center; }
+      /* Backdrop blur over a full-screen canvas is expensive on mobile GPUs. */
+      .wrap.is-fullscreen .win-banner {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
       .wrap.is-fullscreen .stage-card {
+        /* vh, not dvh: in fullscreen dvh still shifts as mobile chrome
+           animates, resizing the stage and feeding refit loops. */
         flex: 0 1 min(680px, calc(100vh - 150px), 94vw);
-        flex: 0 1 min(680px, calc(100dvh - 150px), 94vw);
         min-width: min(300px, 94vw);
         max-width: min(680px, 94vw);
       }
@@ -315,7 +333,6 @@
       @media (max-width: 760px) {
         .wrap.is-fullscreen .stage-card {
           flex-basis: min(94vw, calc(100vh - 240px));
-          flex-basis: min(94vw, calc(100dvh - 240px));
         }
         .wrap.is-fullscreen .side { flex: 1 1 250px; }
       }
@@ -324,7 +341,6 @@
         .wrap.is-fullscreen .level-tag { display: none; }
         .wrap.is-fullscreen .stage-card {
           flex-basis: min(680px, calc(100vh - 96px), 94vw);
-          flex-basis: min(680px, calc(100dvh - 96px), 94vw);
         }
         .wrap.is-fullscreen .side { gap: 10px; }
         .wrap.is-fullscreen .ctl-card { padding: 12px; }
@@ -673,7 +689,6 @@
         display: flex;
         flex-direction: column;
         gap: 4px;
-        margin-bottom: 16px;
         background: var(--panel);
         border: 1.5px solid var(--panel-edge);
         border-radius: var(--radius);
@@ -814,9 +829,9 @@
       }
 
       @media (max-width: 640px) {
-        /* Compact phone layout: header, a three-row numbered level
-           picker, the canvas and the main controls should all be
-           reachable with little or no scrolling. Level names hide
+        /* Compact phone layout: header, canvas and main controls
+           first, then the three-row numbered level picker and the
+           collapsed how-it-works row last. Level names hide
            here (the header already shows name/tag/challenge); each
            button keeps a >=44px tap target with number + tiny
            challenge. The redesign keeps the same height budget:
@@ -832,7 +847,7 @@
         .stat .stat-label { font-size: 0.6rem; }
         button.sound-toggle { padding: 4px 10px; font-size: 0.8rem; }
         .fs-label { display: none; }
-        .level-picker { gap: 2px; margin-bottom: 10px; padding: 7px 9px; border-radius: 16px; }
+        .level-picker { gap: 2px; padding: 7px 9px; border-radius: 16px; }
         .tier-group { flex-wrap: nowrap; gap: 6px; padding: 3px 0; }
         .tier-label {
           flex: 0 0 42px;
@@ -871,7 +886,8 @@
         }
         .level-picker button .lvl-par-full { display: none; }
         .level-picker button .lvl-par-short { display: inline; }
-        .layout { gap: 12px; }
+        .layout { gap: 12px; margin-bottom: 12px; }
+        .level-picker { margin-bottom: 10px; }
         .stage-card { max-width: none; padding: 9px; border-radius: 16px; }
         .readout { margin-top: 8px; gap: 6px; }
         .chip { padding: 3px 9px; font-size: 0.78rem; }
@@ -915,33 +931,6 @@
           <button class="sound-toggle" id="fullscreenBtn" type="button" aria-label="Enter full screen" aria-pressed="false" title="Full screen (F)"><span id="fullscreenIcon" aria-hidden="true">⛶</span><span class="fs-label"> Full screen</span></button>
         </div>
       </header>
-
-      <nav class="level-picker" aria-label="Choose a level">
-        <div class="tier-group tier-easy" role="group" aria-label="Easy levels">
-          <span class="tier-label">Easy</span>
-          <button type="button" class="lvl-btn active" data-level="0" aria-label="Level 1, First Tilt, challenge: beat in 3 turns"><span class="lvl-num">1</span><span class="lvl-name">First Tilt</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 3</span></button>
-          <button type="button" class="lvl-btn" data-level="1" aria-label="Level 2, Sideways Rain, challenge: beat in 4 turns"><span class="lvl-num">2</span><span class="lvl-name">Sideways Rain</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
-          <button type="button" class="lvl-btn" data-level="2" aria-label="Level 3, Lane Change, challenge: beat in 2 turns"><span class="lvl-num">3</span><span class="lvl-name">Lane Change</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 2</span></button>
-          <button type="button" class="lvl-btn" data-level="3" aria-label="Level 4, Glass Staircase, challenge: beat in 5 turns"><span class="lvl-num">4</span><span class="lvl-name">Glass Staircase</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 5</span></button>
-          <button type="button" class="lvl-btn" data-level="4" aria-label="Level 5, The Long Way Down, challenge: beat in 4 turns"><span class="lvl-num">5</span><span class="lvl-name">The Long Way Down</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
-        </div>
-        <div class="tier-group tier-medium" role="group" aria-label="Medium levels">
-          <span class="tier-label">Medium</span>
-          <button type="button" class="lvl-btn" data-level="5" aria-label="Level 6, Pocket Change, challenge: beat in 4 turns"><span class="lvl-num">6</span><span class="lvl-name">Pocket Change</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
-          <button type="button" class="lvl-btn" data-level="6" aria-label="Level 7, Wrong Lane, challenge: beat in 6 turns"><span class="lvl-num">7</span><span class="lvl-name">Wrong Lane</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
-          <button type="button" class="lvl-btn" data-level="7" aria-label="Level 8, False Floor, challenge: beat in 5 turns"><span class="lvl-num">8</span><span class="lvl-name">False Floor</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 5</span></button>
-          <button type="button" class="lvl-btn" data-level="8" aria-label="Level 9, Ceiling Fan, challenge: beat in 7 turns"><span class="lvl-num">9</span><span class="lvl-name">Ceiling Fan</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 7</span></button>
-          <button type="button" class="lvl-btn" data-level="9" aria-label="Level 10, Back Door, challenge: beat in 6 turns"><span class="lvl-num">10</span><span class="lvl-name">Back Door</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
-        </div>
-        <div class="tier-group tier-hard" role="group" aria-label="Hard levels">
-          <span class="tier-label">Hard</span>
-          <button type="button" class="lvl-btn" data-level="10" aria-label="Level 11, Blind Spot, challenge: beat in 6 turns"><span class="lvl-num">11</span><span class="lvl-name">Blind Spot</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
-          <button type="button" class="lvl-btn" data-level="11" aria-label="Level 12, Around the Corner, challenge: beat in 7 turns"><span class="lvl-num">12</span><span class="lvl-name">Around the Corner</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 7</span></button>
-          <button type="button" class="lvl-btn" data-level="12" aria-label="Level 13, The Shaft, challenge: beat in 9 turns"><span class="lvl-num">13</span><span class="lvl-name">The Shaft</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 9</span></button>
-          <button type="button" class="lvl-btn" data-level="13" aria-label="Level 14, No Floor, challenge: beat in 10 turns"><span class="lvl-num">14</span><span class="lvl-name">No Floor</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 10</span></button>
-          <button type="button" class="lvl-btn" data-level="14" aria-label="Level 15, Event Horizon, challenge: beat in 10 turns"><span class="lvl-num">15</span><span class="lvl-name">Event Horizon</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 10</span></button>
-        </div>
-      </nav>
 
       <div class="layout">
         <section class="stage-card" aria-label="Game board">
@@ -1011,23 +1000,50 @@
               go right and the front face follows right.
             </p>
           </section>
-
-          <details class="ctl-card how-card">
-            <summary>How it works</summary>
-            <div class="how-body">
-              <p class="how">The marble lives in a real 3D cube. Physics is 2D on the
-                <b>front face</b> — the marble only rolls within its own <b>depth lane</b>
-                (the highlighted slice), and only blocks in that same lane can stop it.</p>
-              <p class="how"><b>Spin</b> turns the cube in its plane, swinging gravity
-                sideways. <b>Tip</b> brings a new face to the front — a corridor that ran
-                away from you can become the floor the marble falls along.</p>
-              <p class="how">Each level's <b>Challenge</b> is the number to beat —
-                solve it in that many turns or fewer (for example,
-                “Challenge: beat in 3 turns”) to earn the badge.</p>
-            </div>
-          </details>
         </aside>
       </div>
+
+      <nav class="level-picker" aria-label="Choose a level">
+        <div class="tier-group tier-easy" role="group" aria-label="Easy levels">
+          <span class="tier-label">Easy</span>
+          <button type="button" class="lvl-btn active" data-level="0" aria-label="Level 1, First Tilt, challenge: beat in 3 turns"><span class="lvl-num">1</span><span class="lvl-name">First Tilt</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 3</span></button>
+          <button type="button" class="lvl-btn" data-level="1" aria-label="Level 2, Sideways Rain, challenge: beat in 4 turns"><span class="lvl-num">2</span><span class="lvl-name">Sideways Rain</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
+          <button type="button" class="lvl-btn" data-level="2" aria-label="Level 3, Lane Change, challenge: beat in 2 turns"><span class="lvl-num">3</span><span class="lvl-name">Lane Change</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 2</span></button>
+          <button type="button" class="lvl-btn" data-level="3" aria-label="Level 4, Glass Staircase, challenge: beat in 5 turns"><span class="lvl-num">4</span><span class="lvl-name">Glass Staircase</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 5</span></button>
+          <button type="button" class="lvl-btn" data-level="4" aria-label="Level 5, The Long Way Down, challenge: beat in 4 turns"><span class="lvl-num">5</span><span class="lvl-name">The Long Way Down</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
+        </div>
+        <div class="tier-group tier-medium" role="group" aria-label="Medium levels">
+          <span class="tier-label">Medium</span>
+          <button type="button" class="lvl-btn" data-level="5" aria-label="Level 6, Pocket Change, challenge: beat in 4 turns"><span class="lvl-num">6</span><span class="lvl-name">Pocket Change</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
+          <button type="button" class="lvl-btn" data-level="6" aria-label="Level 7, Wrong Lane, challenge: beat in 6 turns"><span class="lvl-num">7</span><span class="lvl-name">Wrong Lane</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
+          <button type="button" class="lvl-btn" data-level="7" aria-label="Level 8, False Floor, challenge: beat in 5 turns"><span class="lvl-num">8</span><span class="lvl-name">False Floor</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 5</span></button>
+          <button type="button" class="lvl-btn" data-level="8" aria-label="Level 9, Ceiling Fan, challenge: beat in 7 turns"><span class="lvl-num">9</span><span class="lvl-name">Ceiling Fan</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 7</span></button>
+          <button type="button" class="lvl-btn" data-level="9" aria-label="Level 10, Back Door, challenge: beat in 6 turns"><span class="lvl-num">10</span><span class="lvl-name">Back Door</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
+        </div>
+        <div class="tier-group tier-hard" role="group" aria-label="Hard levels">
+          <span class="tier-label">Hard</span>
+          <button type="button" class="lvl-btn" data-level="10" aria-label="Level 11, Blind Spot, challenge: beat in 6 turns"><span class="lvl-num">11</span><span class="lvl-name">Blind Spot</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
+          <button type="button" class="lvl-btn" data-level="11" aria-label="Level 12, Around the Corner, challenge: beat in 7 turns"><span class="lvl-num">12</span><span class="lvl-name">Around the Corner</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 7</span></button>
+          <button type="button" class="lvl-btn" data-level="12" aria-label="Level 13, The Shaft, challenge: beat in 9 turns"><span class="lvl-num">13</span><span class="lvl-name">The Shaft</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 9</span></button>
+          <button type="button" class="lvl-btn" data-level="13" aria-label="Level 14, No Floor, challenge: beat in 10 turns"><span class="lvl-num">14</span><span class="lvl-name">No Floor</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 10</span></button>
+          <button type="button" class="lvl-btn" data-level="14" aria-label="Level 15, Event Horizon, challenge: beat in 10 turns"><span class="lvl-num">15</span><span class="lvl-name">Event Horizon</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 10</span></button>
+        </div>
+      </nav>
+
+      <details class="ctl-card how-card">
+        <summary>How it works</summary>
+        <div class="how-body">
+          <p class="how">The marble lives in a real 3D cube. Physics is 2D on the
+            <b>front face</b> — the marble only rolls within its own <b>depth lane</b>
+            (the highlighted slice), and only blocks in that same lane can stop it.</p>
+          <p class="how"><b>Spin</b> turns the cube in its plane, swinging gravity
+            sideways. <b>Tip</b> brings a new face to the front — a corridor that ran
+            away from you can become the floor the marble falls along.</p>
+          <p class="how">Each level's <b>Challenge</b> is the number to beat —
+            solve it in that many turns or fewer (for example,
+            “Challenge: beat in 3 turns”) to earn the badge.</p>
+        </div>
+      </details>
     </div>
 
     <script>
@@ -1824,24 +1840,59 @@
       var canvas = document.getElementById("game");
       var ctx = canvas.getContext("2d");
 
+      /* Mobile-crash guard: phones report DPR 2.6-3.5, so an uncapped
+         680px fullscreen stage allocated a 2040-2380px square backing
+         store (16-22 MiB per buffer) that the always-on render loop
+         redrew every frame with large shadow blurs. Cap the effective
+         DPR at 2 and the backing store at 1280px: still crisp on a
+         phone-sized canvas, roughly a third of the pixels. */
+      var MAX_CANVAS_DPR = 2;
+      var MAX_CANVAS_BACKING = 1280;
+      function canvasBackingSize(cssSize, dpr) {
+        var size = Math.max(200, Math.round(cssSize) || 200);
+        var scale = Math.min(MAX_CANVAS_DPR, Math.max(1, dpr || 1));
+        var backing = Math.min(MAX_CANVAS_BACKING, Math.round(size * scale));
+        /* Snap to 16px steps so 1-2px layout jitter during mobile
+           chrome/fullscreen transitions cannot force reallocations. */
+        backing = Math.round(backing / 16) * 16;
+        return Math.max(200, Math.min(MAX_CANVAS_BACKING, backing));
+      }
       function fitCanvas() {
+        if (!canvas || !ctx) return;
         var rect = canvas.getBoundingClientRect();
-        var dpr = window.devicePixelRatio || 1;
-        /* Square canvas: size from the smaller CSS dimension so the
-           aspect ratio is preserved, and back it with device pixels
-           so it stays crisp at any size (incl. fullscreen). */
         var cssSize = Math.min(rect.width, rect.height || rect.width);
-        var size = Math.max(200, Math.round(cssSize));
-        var backing = Math.round(size * dpr);
-        if (canvas.width !== backing || canvas.height !== backing) {
+        /* Transient zero/tiny sizes occur mid-fullscreen-transition on
+           some Android browsers; keep the current backing store rather
+           than reallocating down and straight back up. */
+        if (!isFinite(cssSize) || cssSize < 50) return;
+        var backing = canvasBackingSize(cssSize, window.devicePixelRatio || 1);
+        /* Only realloc on a meaningful change. Assigning canvas.width
+           or .height discards and reallocates the whole bitmap, so
+           doing it for a few pixels during a resize storm is exactly
+           the thrash that can OOM-crash a mobile tab. */
+        if (Math.abs(canvas.width - backing) < 24 &&
+            Math.abs(canvas.height - backing) < 24) return;
+        try {
           canvas.width = backing;
           canvas.height = backing;
-        }
+        } catch (err) { /* keep the old bitmap; never crash on resize */ }
       }
-      window.addEventListener("resize", fitCanvas);
-      window.addEventListener("orientationchange", function () {
-        setTimeout(fitCanvas, 60);
-      });
+      /* Single coalesced refit path: resize, orientationchange and
+         fullscreenchange all funnel here. The trailing debounce lets
+         mobile chrome finish animating so we refit once at the final
+         size instead of reallocating at every intermediate size. The
+         render loop keeps drawing the old bitmap (briefly scaled by
+         CSS) until the refit lands. */
+      var fitCanvasTimer = 0;
+      function scheduleFitCanvas() {
+        if (fitCanvasTimer) clearTimeout(fitCanvasTimer);
+        fitCanvasTimer = setTimeout(function () {
+          fitCanvasTimer = 0;
+          fitCanvas();
+        }, 120);
+      }
+      window.addEventListener("resize", scheduleFitCanvas);
+      window.addEventListener("orientationchange", scheduleFitCanvas);
 
       function draw(now) {
         var W = canvas.width;
@@ -1922,7 +1973,7 @@
             ctx.lineWidth = Math.max(3, cell * 0.09);
             ctx.lineCap = "round";
             ctx.shadowColor = faceFlash.color;
-            ctx.shadowBlur = cell * 0.22;
+            ctx.shadowBlur = Math.min(24, cell * 0.22);
             ctx.beginPath(); ctx.moveTo(f1.x, f1.y); ctx.lineTo(f2.x, f2.y); ctx.stroke();
             ctx.restore();
           } else faceFlash = null;
@@ -2106,7 +2157,7 @@
             ctx.strokeStyle = "rgba(31, 174, 114, " + (0.75 * (1 - flareT)) + ")";
             ctx.lineWidth = Math.max(2, cell * 0.07 * (1 - flareT * 0.6));
             ctx.shadowColor = "rgba(31, 174, 114, 0.9)";
-            ctx.shadowBlur = cell * 0.3 * (1 - flareT);
+            ctx.shadowBlur = Math.min(32, cell * 0.3 * (1 - flareT));
             ctx.stroke();
             ctx.shadowBlur = 0;
           } else goalFlare = null;
@@ -2120,7 +2171,7 @@
           ctx.stroke();
         }
         ctx.shadowColor = "rgba(31, 174, 114, 0.75)";
-        ctx.shadowBlur = settings.visual ? cell * 0.18 : 0;
+        ctx.shadowBlur = settings.visual ? Math.min(24, cell * 0.18) : 0;
         ctx.beginPath();
         ctx.arc(pr.x, pr.y, r * 1.45, 0, Math.PI * 2);
         ctx.fillStyle = "rgba(31, 174, 114, 0.16)";
@@ -2318,28 +2369,46 @@
         document.fullscreenEnabled !== false &&
         document.webkitFullscreenEnabled !== false
       );
-      function syncFullscreenUI() {
+      var fullscreenActive = null; /* last synced state; dedupes events */
+      var fullscreenTransition = false;
+      var fullscreenTransitionTimer = 0;
+      function endFullscreenTransition() {
+        fullscreenTransition = false;
+        if (fullscreenTransitionTimer) {
+          clearTimeout(fullscreenTransitionTimer);
+          fullscreenTransitionTimer = 0;
+        }
+      }
+      function syncFullscreenUI(force) {
         var active = !!fullscreenElement();
+        var changed = active !== fullscreenActive;
+        fullscreenActive = active;
+        if (changed) endFullscreenTransition();
         appWrap.classList.toggle("is-fullscreen", active);
         fullscreenBtn.setAttribute("aria-pressed", active ? "true" : "false");
         fullscreenBtn.setAttribute("aria-label", active ? "Exit full screen" : "Enter full screen");
         fullscreenBtn.title = active ? "Exit full screen (Esc)" : "Full screen (F)";
         fullscreenIcon.textContent = active ? "⤡" : "⛶";
-        /* Layout settles a frame or two after the change (mobile
-           browser chrome especially): refit now and shortly after,
-           and redraw immediately so there's no blurry/stretched frame. */
-        requestAnimationFrame(function () {
-          fitCanvas();
-          draw(performance.now());
-        });
-        setTimeout(function () {
-          fitCanvas();
-          draw(performance.now());
-        }, 80);
+        /* Both fullscreenchange and webkitfullscreenchange can fire,
+           and resize events arrive alongside them; only a real state
+           change (or the initial sync) schedules the one coalesced,
+           debounced refit. The render loop redraws continuously, so
+           no extra immediate draw is needed. */
+        if (changed || force) scheduleFitCanvas();
       }
       function toggleFullscreen() {
-        if (!fullscreenSupported) return;
-        uiClick();
+        /* Ignore taps/keys while a transition is in flight: stacking
+           request/exit calls mid-transition is a known way to wedge
+           or crash mobile fullscreen implementations. */
+        if (!fullscreenSupported || fullscreenTransition) return;
+        fullscreenTransition = true;
+        /* Safety release if neither a change event nor a promise
+           settlement ever arrives (older webkit-prefixed paths). */
+        fullscreenTransitionTimer = setTimeout(function () {
+          endFullscreenTransition();
+          syncFullscreenUI();
+        }, 1500);
+        try { uiClick(); } catch (err) { /* sound must not block this */ }
         try {
           var result;
           if (fullscreenElement()) {
@@ -2349,20 +2418,29 @@
             var request = appWrap.requestFullscreen || appWrap.webkitRequestFullscreen;
             result = request.call(appWrap);
           }
-          if (result && typeof result.catch === "function") {
-            result.catch(function () { syncFullscreenUI(); });
+          if (result && typeof result.then === "function") {
+            result.then(function () {
+              endFullscreenTransition();
+              syncFullscreenUI();
+            }, function () {
+              /* Rejected (permissions, iframe policy, gesture rules):
+                 stay windowed, resync the UI, never crash. */
+              endFullscreenTransition();
+              syncFullscreenUI(true);
+            });
           }
         } catch (err) {
-          syncFullscreenUI();
+          endFullscreenTransition();
+          syncFullscreenUI(true);
         }
       }
       if (!fullscreenSupported) {
         fullscreenBtn.hidden = true;
       } else {
         fullscreenBtn.addEventListener("click", toggleFullscreen);
-        document.addEventListener("fullscreenchange", syncFullscreenUI);
-        document.addEventListener("webkitfullscreenchange", syncFullscreenUI);
-        syncFullscreenUI();
+        document.addEventListener("fullscreenchange", function () { syncFullscreenUI(); });
+        document.addEventListener("webkitfullscreenchange", function () { syncFullscreenUI(); });
+        syncFullscreenUI(true);
       }
 
       /* ---------------- Input ---------------- */
