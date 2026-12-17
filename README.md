@@ -22,9 +22,9 @@ All tip inputs use the same pull-the-cube mapping: input right = the front face 
 
 ## Levels
 
-Fifteen solver-verified levels in three difficulty tiers of five, ordered as a gradual staircase: difficulty scores (see below) climb from 36.5 to 72.2 in steps of about +2 to +3.5, including across tier boundaries. Each level's challenge number is the provable minimum number of moves, found by breadth-first search over every marble position × cube orientation. The three original hand-made levels anchor the campaign (Levels 1, 8 and 12); the other twelve were generated and selected against target scores by `tools/generate_levels.py`.
+Fifteen solver-verified levels in three difficulty tiers of five, ordered as a gradual staircase: difficulty scores (see below) climb from 36.5 to 72.2 in steps of about +2 to +3.5, including across tier boundaries. Each level's challenge — shown in the game as “Challenge: beat in N turns” — is the provable minimum number of moves, found by breadth-first search over every marble position × cube orientation. The three original hand-made levels anchor the campaign (Levels 1, 8 and 12); the other twelve were generated and selected against target scores by `tools/generate_levels.py`.
 
-| # | Tier | Level | Challenge | Difficulty |
+| # | Tier | Level | Challenge (beat in turns) | Difficulty |
 |---|------|-------|-----|------------|
 | 1 | Easy | First Tilt | 3 | 36.5 |
 | 2 | Easy | Sideways Rain | 4 | 38.6 |

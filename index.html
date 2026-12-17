@@ -85,6 +85,7 @@
         padding: 6px 14px;
         font-size: 0.9rem;
         font-weight: 600;
+        white-space: nowrap;
       }
       .stat b { font-variant-numeric: tabular-nums; }
 
@@ -530,7 +531,7 @@
         <span class="level-tag" id="levelTag">Level 1 of 15 · Easy · “First Tilt” — a marble in a glass cube</span>
         <div class="stats">
           <span class="stat">Moves <b id="moves">0</b></span>
-          <span class="stat">Challenge <b id="parVal">3</b></span>
+          <span class="stat">Challenge: beat in <b id="parVal">3 turns</b></span>
           <span class="settings-wrap">
             <button class="sound-toggle" id="settingsBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPanel">⚙ Settings</button>
             <div class="settings-panel" id="settingsPanel" hidden role="group" aria-label="Game feel settings">
@@ -550,27 +551,27 @@
       <nav class="level-picker" aria-label="Choose a level">
         <div class="tier-group" role="group" aria-label="Easy levels">
           <span class="tier-label">Easy</span>
-          <button type="button" class="lvl-btn active" data-level="0" aria-label="Level 1, First Tilt, challenge 3 moves"><span class="lvl-num">1</span><span class="lvl-name">· First Tilt</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 3</span></button>
-          <button type="button" class="lvl-btn" data-level="1" aria-label="Level 2, Sideways Rain, challenge 4 moves"><span class="lvl-num">2</span><span class="lvl-name">· Sideways Rain</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
-          <button type="button" class="lvl-btn" data-level="2" aria-label="Level 3, Lane Change, challenge 2 moves"><span class="lvl-num">3</span><span class="lvl-name">· Lane Change</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 2</span></button>
-          <button type="button" class="lvl-btn" data-level="3" aria-label="Level 4, Glass Staircase, challenge 5 moves"><span class="lvl-num">4</span><span class="lvl-name">· Glass Staircase</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 5</span></button>
-          <button type="button" class="lvl-btn" data-level="4" aria-label="Level 5, The Long Way Down, challenge 4 moves"><span class="lvl-num">5</span><span class="lvl-name">· The Long Way Down</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
+          <button type="button" class="lvl-btn active" data-level="0" aria-label="Level 1, First Tilt, challenge: beat in 3 turns"><span class="lvl-num">1</span><span class="lvl-name">· First Tilt</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 3</span></button>
+          <button type="button" class="lvl-btn" data-level="1" aria-label="Level 2, Sideways Rain, challenge: beat in 4 turns"><span class="lvl-num">2</span><span class="lvl-name">· Sideways Rain</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
+          <button type="button" class="lvl-btn" data-level="2" aria-label="Level 3, Lane Change, challenge: beat in 2 turns"><span class="lvl-num">3</span><span class="lvl-name">· Lane Change</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 2</span></button>
+          <button type="button" class="lvl-btn" data-level="3" aria-label="Level 4, Glass Staircase, challenge: beat in 5 turns"><span class="lvl-num">4</span><span class="lvl-name">· Glass Staircase</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 5</span></button>
+          <button type="button" class="lvl-btn" data-level="4" aria-label="Level 5, The Long Way Down, challenge: beat in 4 turns"><span class="lvl-num">5</span><span class="lvl-name">· The Long Way Down</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
         </div>
         <div class="tier-group" role="group" aria-label="Medium levels">
           <span class="tier-label">Medium</span>
-          <button type="button" class="lvl-btn" data-level="5" aria-label="Level 6, Pocket Change, challenge 4 moves"><span class="lvl-num">6</span><span class="lvl-name">· Pocket Change</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
-          <button type="button" class="lvl-btn" data-level="6" aria-label="Level 7, Wrong Lane, challenge 6 moves"><span class="lvl-num">7</span><span class="lvl-name">· Wrong Lane</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
-          <button type="button" class="lvl-btn" data-level="7" aria-label="Level 8, False Floor, challenge 5 moves"><span class="lvl-num">8</span><span class="lvl-name">· False Floor</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 5</span></button>
-          <button type="button" class="lvl-btn" data-level="8" aria-label="Level 9, Ceiling Fan, challenge 7 moves"><span class="lvl-num">9</span><span class="lvl-name">· Ceiling Fan</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 7</span></button>
-          <button type="button" class="lvl-btn" data-level="9" aria-label="Level 10, Back Door, challenge 6 moves"><span class="lvl-num">10</span><span class="lvl-name">· Back Door</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
+          <button type="button" class="lvl-btn" data-level="5" aria-label="Level 6, Pocket Change, challenge: beat in 4 turns"><span class="lvl-num">6</span><span class="lvl-name">· Pocket Change</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
+          <button type="button" class="lvl-btn" data-level="6" aria-label="Level 7, Wrong Lane, challenge: beat in 6 turns"><span class="lvl-num">7</span><span class="lvl-name">· Wrong Lane</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
+          <button type="button" class="lvl-btn" data-level="7" aria-label="Level 8, False Floor, challenge: beat in 5 turns"><span class="lvl-num">8</span><span class="lvl-name">· False Floor</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 5</span></button>
+          <button type="button" class="lvl-btn" data-level="8" aria-label="Level 9, Ceiling Fan, challenge: beat in 7 turns"><span class="lvl-num">9</span><span class="lvl-name">· Ceiling Fan</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 7</span></button>
+          <button type="button" class="lvl-btn" data-level="9" aria-label="Level 10, Back Door, challenge: beat in 6 turns"><span class="lvl-num">10</span><span class="lvl-name">· Back Door</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
         </div>
         <div class="tier-group" role="group" aria-label="Hard levels">
           <span class="tier-label">Hard</span>
-          <button type="button" class="lvl-btn" data-level="10" aria-label="Level 11, Blind Spot, challenge 6 moves"><span class="lvl-num">11</span><span class="lvl-name">· Blind Spot</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
-          <button type="button" class="lvl-btn" data-level="11" aria-label="Level 12, Around the Corner, challenge 7 moves"><span class="lvl-num">12</span><span class="lvl-name">· Around the Corner</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 7</span></button>
-          <button type="button" class="lvl-btn" data-level="12" aria-label="Level 13, The Shaft, challenge 9 moves"><span class="lvl-num">13</span><span class="lvl-name">· The Shaft</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 9</span></button>
-          <button type="button" class="lvl-btn" data-level="13" aria-label="Level 14, No Floor, challenge 10 moves"><span class="lvl-num">14</span><span class="lvl-name">· No Floor</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 10</span></button>
-          <button type="button" class="lvl-btn" data-level="14" aria-label="Level 15, Event Horizon, challenge 10 moves"><span class="lvl-num">15</span><span class="lvl-name">· Event Horizon</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 10</span></button>
+          <button type="button" class="lvl-btn" data-level="10" aria-label="Level 11, Blind Spot, challenge: beat in 6 turns"><span class="lvl-num">11</span><span class="lvl-name">· Blind Spot</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
+          <button type="button" class="lvl-btn" data-level="11" aria-label="Level 12, Around the Corner, challenge: beat in 7 turns"><span class="lvl-num">12</span><span class="lvl-name">· Around the Corner</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 7</span></button>
+          <button type="button" class="lvl-btn" data-level="12" aria-label="Level 13, The Shaft, challenge: beat in 9 turns"><span class="lvl-num">13</span><span class="lvl-name">· The Shaft</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 9</span></button>
+          <button type="button" class="lvl-btn" data-level="13" aria-label="Level 14, No Floor, challenge: beat in 10 turns"><span class="lvl-num">14</span><span class="lvl-name">· No Floor</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 10</span></button>
+          <button type="button" class="lvl-btn" data-level="14" aria-label="Level 15, Event Horizon, challenge: beat in 10 turns"><span class="lvl-num">15</span><span class="lvl-name">· Event Horizon</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 10</span></button>
         </div>
       </nav>
 
@@ -607,6 +608,9 @@
             <p class="how"><b>Spin</b> turns the cube in its plane, swinging gravity
               sideways. <b>Tip</b> brings a new face to the front — a corridor that ran
               away from you can become the floor the marble falls along.</p>
+            <p class="how">Each level's <b>Challenge</b> is the number to beat —
+              solve it in that many turns or fewer (for example,
+              “Challenge: beat in 3 turns”) to earn the badge.</p>
           </section>
 
           <section class="ctl-card">
@@ -1318,7 +1322,8 @@
         var isLast = levelIndex >= LEVELS.length - 1;
         winText.textContent = "You rolled the marble onto the goal in " +
           moveCount + (moveCount === 1 ? " move" : " moves") +
-          " (challenge: " + LEVEL.par + " moves)." +
+          " (challenge: beat in " + LEVEL.par +
+          (LEVEL.par === 1 ? " turn" : " turns") + ")." +
           (isLast ? " That's every level — nice solving!" : "");
         nextLevelBtn.style.display = isLast ? "none" : "";
         var badge = document.getElementById("parBadge");
@@ -1386,7 +1391,8 @@
         document.getElementById("levelTag").textContent =
           "Level " + (i + 1) + " of " + LEVELS.length + " · " + LEVEL.tier +
           " · “" + LEVEL.name + "” — " + LEVEL.tag;
-        document.getElementById("parVal").textContent = LEVEL.par;
+        document.getElementById("parVal").textContent =
+          LEVEL.par + (LEVEL.par === 1 ? " turn" : " turns");
         hintBarEl.innerHTML = LEVEL.hint;
         hintBarEl.classList.remove("show");
         hintBtnEl.classList.remove("flash");
