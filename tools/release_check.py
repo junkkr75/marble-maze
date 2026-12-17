@@ -11,7 +11,9 @@ shared posts already depend on -- not merely that the file parses:
 * all 15 campaign levels (via tools/test_difficulty.py);
 * frozen Daily golden vectors, so a refactor cannot silently change a
   date's cube, difficulty, Challenge, or hint solution;
-* a month of Daily boards replayed through the Python physics solver.
+* a month of Daily boards replayed through the Python physics solver;
+* Daily streak behavior against a record written by the current version
+  (archive solves and replays must never move the streak).
 
 Run before every push:  python3 tools/release_check.py
 Intentional changes to a frozen contract must update this file in the same
@@ -253,6 +255,121 @@ def check_daily(html):
           + (": bad %s" % bad if bad else ""))
 
 
+def extract_function(html, name):
+    """Pull one top-level function declaration out of the page script."""
+    m = re.search(r"function\s+%s\s*\(" % re.escape(name), html)
+    assert m, "function %s not found" % name
+    start = html.index("{", m.end())
+    depth = 0
+    for i in range(start, len(html)):
+        if html[i] == "{":
+            depth += 1
+        elif html[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return html[m.start():i + 1]
+    raise AssertionError("unbalanced function %s" % name)
+
+
+def check_streak(html):
+    """A new version must never remove or alter a player's Daily streak.
+
+    The streak lives in localStorage under "marble-maze-daily" as
+    {streak, bestStreak, lastSolved, best:{date:{moves,stars}}}. This
+    runs the shipped streak functions against a record written by the
+    current version and freezes the behavior players rely on.
+    """
+    check("localStorage.clear" not in html
+          and 'removeItem("marble-maze-daily")' not in html
+          and "removeItem('marble-maze-daily')" not in html,
+          "nothing clears the Daily streak record")
+    for field in ("streak", "bestStreak", "lastSolved", "best"):
+        check(re.search(r"\b%s\b" % field, html) is not None,
+              "Daily record field preserved: " + field)
+    if not shutil.which("node"):
+        check(False, "node is required for the streak behavior check")
+        return
+
+    functions = "\n".join(extract_function(html, name) for name in (
+        "dailyStars", "dailyDayNumber", "currentDailyStreak",
+        "recordDailyWin", "saveDailyRecord"))
+    # dailyDateKey() with no argument means "today" in the page; the
+    # harness pins it so currentDailyStreak is deterministic.
+    js = (
+        'var saved = {};'
+        'function storageSet(k, v) { saved[k] = v; }'
+        'var pinnedToday = "2026-12-18";'
+        'function dailyDateKey() { return pinnedToday; }'
+        'var lastDailyResult = null;'
+        # A record exactly as the shipped version writes it, plus an
+        # unknown field a future version might add: both must survive.
+        'var dailyRecord = {streak: 4, bestStreak: 9,'
+        '  lastSolved: "2026-12-17",'
+        '  best: {"2026-12-17": {moves: 5, stars: 2}},'
+        '  futureField: "keep-me"};'
+        + functions
+        + 'var level = {par: 3, difficulty: 42.0, difficultyLabel: "Easy"};'
+          'var out = {};'
+          # Streak ending yesterday is still alive today.
+          'out.aliveYesterday = currentDailyStreak();'
+          # Archive solve: best updates, streak fields untouched.
+          'recordDailyWin("2026-12-10", 3, level, true);'
+          'out.afterArchive = JSON.parse(JSON.stringify(dailyRecord));'
+          # Consecutive day: streak increments once.
+          'recordDailyWin("2026-12-18", 6, level, false);'
+          'out.afterConsecutive = JSON.parse(JSON.stringify(dailyRecord));'
+          # Same-day replay: no double increment, worse best kept.
+          'recordDailyWin("2026-12-18", 9, level, false);'
+          'out.afterReplay = JSON.parse(JSON.stringify(dailyRecord));'
+          # Missed days: current streak reads 0, next solve restarts
+          # at 1, best streak and history survive.
+          'pinnedToday = "2026-12-25";'
+          'out.deadAfterGap = currentDailyStreak();'
+          'recordDailyWin("2026-12-25", 3, level, false);'
+          'out.afterGap = JSON.parse(JSON.stringify(dailyRecord));'
+          'out.savedKeys = Object.keys(saved);'
+          'out.savedRecord = JSON.parse(saved["marble-maze-daily"]);'
+          'console.log(JSON.stringify(out));'
+    )
+    with tempfile.NamedTemporaryFile(
+            "w", suffix=".js", delete=False, encoding="utf-8") as f:
+        f.write(js)
+        path = f.name
+    try:
+        out = subprocess.run(["node", path], capture_output=True, text=True,
+                             timeout=60)
+    finally:
+        Path(path).unlink(missing_ok=True)
+    if out.returncode != 0:
+        check(False, "streak harness runs: " + out.stderr.strip()[:300])
+        return
+    r = json.loads(out.stdout)
+    check(r["aliveYesterday"] == 4,
+          "streak ending yesterday is still alive today")
+    a = r["afterArchive"]
+    check(a["streak"] == 4 and a["bestStreak"] == 9
+          and a["lastSolved"] == "2026-12-17"
+          and a["best"]["2026-12-10"] == {"moves": 3, "stars": 3},
+          "archive solve never touches streak/lastSolved/bestStreak")
+    c = r["afterConsecutive"]
+    check(c["streak"] == 5 and c["lastSolved"] == "2026-12-18"
+          and c["bestStreak"] == 9,
+          "consecutive-day solve increments the streak by one")
+    p = r["afterReplay"]
+    check(p["streak"] == 5
+          and p["best"]["2026-12-18"] == {"moves": 6, "stars": 1},
+          "same-day replay does not double-count or worsen the best")
+    check(r["deadAfterGap"] == 0, "streak reads 0 after missed days")
+    g = r["afterGap"]
+    check(g["streak"] == 1 and g["bestStreak"] == 9
+          and g["best"]["2026-12-17"] == {"moves": 5, "stars": 2}
+          and g.get("futureField") == "keep-me",
+          "restart after a gap keeps best streak, history, extra fields")
+    check(r["savedKeys"] == ["marble-maze-daily"]
+          and r["savedRecord"] == g,
+          "streak record saved back under the same storage key")
+
+
 def main():
     html = INDEX.read_text(encoding="utf-8")
     check_static_contracts(html)
@@ -281,6 +398,7 @@ def main():
         print(out.stderr)
 
     check_daily(html)
+    check_streak(html)
 
     if FAILURES:
         print("\nRELEASE CHECK FAILED (%d):" % len(FAILURES))
