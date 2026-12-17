@@ -989,143 +989,305 @@
         .how-body { padding: 10px 14px 12px; }
         .win-card { padding: 20px 18px; }
       }
+
+      /* ============================================================
+         Game-first layout (overrides the panel page above): the
+         level fills the viewport; HUD + bottom control bar float
+         over it; every panel lives in the menu drawer. Fullscreen
+         is the same stage, so HUD/bar/drawer come along and the
+         crash hardening (caps, debounced refit, solid bg) holds.
+         ============================================================ */
+      html, body { height: 100%; }
+      body { overflow: hidden; padding-bottom: 0; }
+      .wrap { max-width: none; margin: 0; padding: 0; height: 100vh; height: 100dvh; }
+      .stage-card {
+        position: relative;
+        display: flex; flex-direction: column; align-items: center;
+        width: 100%; height: 100%; max-width: none; flex: none;
+        margin: 0; padding: 0; border: 0; border-radius: 0;
+        box-shadow: none; background: transparent; overflow: hidden;
+      }
+      .hud {
+        flex: none; width: 100%; max-width: 860px;
+        display: flex; align-items: center; gap: 8px;
+        padding: max(8px, env(safe-area-inset-top, 0px)) 10px 4px;
+        z-index: 6;
+      }
+      .hud-btn {
+        flex: none; width: 44px; height: 44px; min-height: 44px;
+        padding: 0; border-radius: 999px; font-size: 1.15rem;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .hud .level-tag {
+        font-family: var(--font-serif); font-style: italic;
+        font-size: 1.05rem; color: var(--ink); white-space: nowrap;
+        overflow: hidden; text-overflow: ellipsis; min-width: 0;
+      }
+      .hud-stats { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+      .hud .stat { padding: 4px 10px; font-size: 0.82rem; gap: 5px; }
+      .hud .stat .stat-label { font-size: 0.58rem; }
+      .stage-box {
+        flex: none; margin: auto 0;
+        width: min(100vw - 12px, calc(100vh - 196px), 760px);
+        width: min(100vw - 12px, calc(100dvh - 196px), 760px);
+      }
+      .readout {
+        position: absolute; left: 8px; bottom: 8px; margin: 0;
+        z-index: 3; pointer-events: none; gap: 5px;
+      }
+      .readout .chip { padding: 2px 8px; font-size: 0.72rem; opacity: 0.92; }
+      .gravity-note { display: none; }
+      .control-bar {
+        flex: none; width: 100%; max-width: 760px; z-index: 6;
+        display: flex; flex-wrap: wrap; justify-content: center;
+        gap: 6px 14px;
+        padding: 6px 10px max(10px, env(safe-area-inset-bottom, 0px));
+      }
+      .ctl-group { display: inline-flex; align-items: center; gap: 6px; }
+      .ctl-caption {
+        font-family: var(--font-display); font-size: 0.68rem; font-weight: 800;
+        letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim);
+      }
+      .control-bar button { min-height: 46px; padding: 7px 12px; white-space: nowrap; }
+      .tip-group button { width: 46px; padding: 7px 0; color: var(--accent); font-size: 1.05rem; }
+      @keyframes guide-pulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(20, 112, 122, 0.55); }
+        50% { box-shadow: 0 0 0 9px rgba(20, 112, 122, 0); }
+      }
+      .control-bar button.guide-pulse {
+        background: var(--accent); border-color: var(--accent-edge);
+        border-bottom-color: var(--accent-edge); color: var(--accent-ink);
+        animation: guide-pulse 1.15s ease-in-out infinite;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .control-bar button.guide-pulse { animation: none; outline: 3px solid var(--accent); }
+      }
+      /* Hint overlays the stage bottom, above the control bar. */
+      .hint-bar {
+        position: absolute; left: 50%; transform: translateX(-50%);
+        bottom: 118px; width: min(620px, calc(100% - 20px));
+        max-height: 42%; overflow-y: auto; margin: 0; z-index: 7;
+        box-shadow: var(--shadow);
+      }
+      .intro-line, .tutorial-card {
+        position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+        width: min(560px, calc(100% - 20px)); z-index: 7;
+        background: var(--panel); border: 1.5px solid var(--panel-edge);
+        border-radius: 16px; box-shadow: var(--shadow);
+        padding: 10px 14px; font-family: var(--font-serif);
+        font-size: 1rem; line-height: 1.45; text-align: center;
+      }
+      .intro-line[hidden], .tutorial-card[hidden] { display: none; }
+      .intro-line { display: flex; align-items: center; gap: 10px; text-align: left; }
+      .intro-line button { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 999px; }
+      .tutorial-text { margin: 0; }
+      .tutorial-foot {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 12px; margin-top: 8px;
+      }
+      .tutorial-dots { display: inline-flex; gap: 7px; }
+      .tutorial-dots i {
+        width: 10px; height: 10px; border-radius: 50%;
+        border: 1.5px solid var(--accent); display: block;
+      }
+      .tutorial-dots i.on { background: var(--accent); }
+      .tutorial-foot button { min-height: 44px; padding: 6px 14px; font-size: 0.9rem; }
+      /* Menu drawer: every panel, hidden until asked for. */
+      .drawer-backdrop {
+        position: absolute; inset: 0; z-index: 18;
+        background: rgba(23, 20, 38, 0.45);
+      }
+      .drawer-backdrop[hidden] { display: none; }
+      .menu-drawer {
+        position: absolute; top: 0; right: 0; bottom: 0; z-index: 19;
+        width: min(400px, 94vw); overflow-y: auto;
+        background: var(--panel); border-left: 1.5px solid var(--panel-edge);
+        box-shadow: var(--shadow); padding: 14px 16px 26px;
+        transform: translateX(105%); visibility: hidden;
+        transition: transform 0.24s ease, visibility 0s linear 0.24s;
+        overscroll-behavior: contain;
+      }
+      .menu-drawer.open {
+        transform: none; visibility: visible;
+        transition: transform 0.24s ease;
+      }
+      @media (prefers-reduced-motion: reduce) { .menu-drawer { transition: none; } }
+      .drawer-head { display: flex; align-items: center; gap: 10px; }
+      .drawer-head h1 {
+        font-family: var(--font-display); font-size: 1.25rem; font-weight: 700;
+        letter-spacing: 0.12em; text-transform: uppercase; margin: 0;
+        display: flex; align-items: center; gap: 9px; flex: 1;
+      }
+      .drawer-level { font-family: var(--font-serif); font-style: italic; color: var(--ink-dim); margin: 6px 0 2px; }
+      .drawer-h {
+        font-family: var(--font-display); font-size: 0.78rem; font-weight: 800;
+        text-transform: uppercase; letter-spacing: 0.14em; color: var(--ink-dim);
+        margin: 20px 0 10px; display: flex; align-items: center; gap: 8px;
+      }
+      .drawer-h::before {
+        content: ""; width: 8px; height: 8px; flex: none;
+        background: var(--accent); transform: rotate(45deg); border-radius: 2px;
+      }
+      .menu-drawer .level-picker {
+        border: 0; box-shadow: none; padding: 0; margin: 0; background: transparent;
+      }
+      .menu-drawer .tier-group { flex-wrap: wrap; }
+      .menu-drawer .tier-label { flex: 0 0 100%; }
+      .menu-drawer .level-picker button { flex: 1 1 150px; }
+      .menu-drawer .level-picker button .lvl-name { display: inline; }
+      .menu-drawer .level-picker button .lvl-par-full { display: inline; }
+      .menu-drawer .level-picker button .lvl-par-short { display: none; }
+      .drawer-how { border-top: 0; padding: 0; }
+      .drawer-how-note { margin-top: 8px; }
+      .menu-drawer p.how {
+        font-family: var(--font-serif); font-size: 1rem; line-height: 1.55; margin: 0 0 8px;
+      }
+      .drawer-touch { display: none; margin: 0 0 6px; text-align: left; }
+      @media (pointer: coarse) { .drawer-touch { display: block; } .drawer-keys { display: none; } }
+      .drawer-keys { margin: 0 0 12px; }
+      #replayTutorial { width: 100%; margin-top: 4px; }
+      .drawer-settings {
+        position: static; width: auto; box-shadow: none; animation: none;
+        border: 1.5px solid var(--panel-edge); border-radius: 16px;
+      }
+      /* Fullscreen = same stage: HUD and control bar stay, cube
+         takes what is left. Solid bg / vh sizing from the crash
+         hardening above still apply via .is-fullscreen. */
+      .stage-card.is-fullscreen { justify-content: flex-start; padding: 0; }
+      .stage-card.is-fullscreen .stage-box {
+        width: min(100vw - 12px, calc(100vh - 196px), 900px);
+      }
+      .stage-card.is-fullscreen .readout {
+        position: absolute; top: auto; left: 8px; bottom: 8px;
+      }
+      .stage-card.is-fullscreen .hint-bar { bottom: 118px; }
+      .fs-controls { display: none !important; }
+      @media (max-width: 640px) {
+        .hud .stat .stat-label { display: none; }
+        .hud .level-tag { font-size: 0.95rem; }
+        .stage-box {
+          width: min(100vw - 8px, calc(100vh - 208px));
+          width: min(100vw - 8px, calc(100dvh - 208px));
+        }
+        .control-bar { gap: 6px 8px; padding-left: 6px; padding-right: 6px; }
+        .control-bar button { padding: 7px 9px; font-size: 0.92rem; }
+        .tip-group button { width: 44px; padding: 7px 0; }
+        .hint-bar { bottom: 126px; }
+      }
+      @media (max-height: 560px) {
+        .stage-box { width: min(100vw - 12px, calc(100vh - 176px), 760px); }
+        .control-bar button { min-height: 44px; }
+        .hint-bar { bottom: 104px; }
+      }
     </style>
   </head>
   <body>
+    <!-- Game-first layout: the level is the only thing on screen.
+         A minimal floating HUD (level, moves/challenge, menu,
+         fullscreen) and a bottom control bar frame the cube;
+         everything else — level selector, how-it-works, controls
+         help, settings — lives in the slide-over menu drawer. -->
     <div class="wrap" id="appWrap">
-      <header class="top">
-        <h1><svg class="logo-cube" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,2 29,9.5 16,17 3,9.5" fill="#e0a02e"/><polygon points="3,9.5 16,17 16,30 3,22.5" fill="#14707a"/><polygon points="29,9.5 16,17 16,30 29,22.5" fill="#b84a6e"/><circle cx="16" cy="16.5" r="3.4" fill="#fffaf0"/></svg>Marble Maze</h1>
-        <span class="level-tag tier-easy" id="levelTag"><span class="lt-pos">Level 1 of 15</span><span class="lt-tier">Easy</span><span class="lt-name">“First Tilt”</span><span class="lt-tag">— a marble in a glass cube</span></span>
-        <div class="stats">
-          <span class="stat"><span class="stat-label">Moves</span><b id="moves">0</b></span>
-          <span class="stat"><span class="stat-label">Challenge</span>beat in <b id="parVal">3 turns</b></span>
-          <span class="settings-wrap">
-            <button class="sound-toggle" id="settingsBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPanel">⚙ Settings</button>
-            <div class="settings-panel" id="settingsPanel" hidden role="group" aria-label="Game feel settings">
-              <h2>Game feel</h2>
-              <label class="setting-row"><span>Sound<small>Rotation, rolling, landing, win</small></span><input type="checkbox" data-setting="sound"></label>
-              <label class="setting-row"><span>Haptics<small>Vibration on landing and win</small></span><input type="checkbox" data-setting="haptics"></label>
-              <label class="setting-row"><span>Particles<small>Landing dust and win confetti</small></span><input type="checkbox" data-setting="particles"></label>
-              <label class="setting-row"><span>Screen shake<small>Tiny shake on long falls</small></span><input type="checkbox" data-setting="shake"></label>
-              <label class="setting-row"><span>Motion effects<small>Marble trail and squash</small></span><input type="checkbox" data-setting="motion"></label>
-              <label class="setting-row"><span>Visual effects<small>Face flash and goal glow</small></span><input type="checkbox" data-setting="visual"></label>
-            </div>
+      <section class="stage-card" id="stageCard" aria-label="Game board">
+        <div class="hud">
+          <button class="hud-btn" id="menuBtn" type="button" aria-label="Open menu: levels, help and settings" aria-expanded="false" aria-controls="menuDrawer">☰</button>
+          <span class="level-tag tier-easy" id="levelTag">1 · First Tilt</span>
+          <span class="hud-stats">
+            <span class="stat"><span class="stat-label">Moves</span><b id="moves">0</b></span>
+            <span class="stat"><span class="stat-label">Challenge</span>beat in <b id="parVal">3 turns</b></span>
           </span>
-          <button class="sound-toggle" id="fullscreenBtn" type="button" aria-label="Enter full screen" aria-pressed="false" title="Full screen (F)"><span id="fullscreenIcon" aria-hidden="true">⛶</span><span class="fs-label"> Full screen</span></button>
+          <button class="hud-btn" id="fullscreenBtn" type="button" aria-label="Enter full screen" aria-pressed="false" title="Full screen (F)"><span id="fullscreenIcon" aria-hidden="true">⛶</span></button>
         </div>
-      </header>
 
-      <div class="layout">
-        <section class="stage-card" id="stageCard" aria-label="Game board">
-          <div class="stage-box">
-            <canvas id="game" width="600" height="600" aria-label="Marble maze cube. Use the spin and tip buttons, arrow keys, swipe or drag on the cube to tip it, or twist with two fingers to spin it."></canvas>
-            <div class="win-banner" id="winBanner">
-              <div class="win-card">
-                <h2><span class="win-diamond" aria-hidden="true">◆</span> Solved!</h2>
-                <div class="par-badge" id="parBadge">★ Challenge met!</div>
-                <p id="winText">You reached the goal.</p>
-                <div class="win-btns">
-                  <button class="primary" id="nextLevel" type="button">Next level →</button>
-                  <button id="playAgain" type="button">Play again</button>
-                </div>
+        <div class="stage-box">
+          <canvas id="game" width="600" height="600" aria-label="Marble maze cube. Swipe or drag on the cube to tip it, twist with two fingers to spin it, or use the Spin and Tip buttons below."></canvas>
+          <div class="readout" aria-hidden="true">
+            <span class="chip"><span class="dot" id="frontDot"></span><span class="chip-label">Front</span><span id="frontName">Ocean</span></span>
+            <span class="chip"><span class="dot" id="downDot"></span><span class="chip-label">Down</span><span id="downName">Gold</span></span>
+          </div>
+          <div class="intro-line" id="introLine" hidden>
+            <span>Roll the marble into the green goal — swipe to tip, Spin swings gravity.</span>
+            <button type="button" id="introDismiss" aria-label="Dismiss introduction">✕</button>
+          </div>
+          <div class="tutorial-card" id="tutorialCard" hidden role="status" aria-live="polite">
+            <p class="tutorial-text" id="tutorialText"></p>
+            <div class="tutorial-foot">
+              <span class="tutorial-dots" id="tutorialDots" aria-hidden="true"></span>
+              <button type="button" id="tutorialSkip">Skip tutorial</button>
+            </div>
+          </div>
+          <div class="win-banner" id="winBanner">
+            <div class="win-card">
+              <h2 id="winTitle"><span class="win-diamond" aria-hidden="true">◆</span> Solved!</h2>
+              <div class="par-badge" id="parBadge">★ Challenge met!</div>
+              <p id="winText">You reached the goal.</p>
+              <div class="win-btns">
+                <button class="primary" id="nextLevel" type="button">Next level →</button>
+                <button id="playAgain" type="button">Play again</button>
               </div>
             </div>
           </div>
-          <div class="readout">
-            <span class="chip"><span class="dot" id="frontDot"></span><span class="chip-label">Front</span><span id="frontName">Ocean</span></span>
-            <span class="chip"><span class="dot" id="downDot"></span><span class="chip-label">Down</span><span id="downName">Gold</span></span>
-            <span class="gravity-note">Gravity always pulls down the front face.</span>
+        </div>
+
+        <div class="hint-bar" id="hintBar" role="status" aria-live="polite"></div>
+
+        <nav class="control-bar" aria-label="Game controls">
+          <span class="ctl-group" role="group" aria-label="Spin: same face, new gravity">
+            <button id="spinCcw" type="button" aria-label="Spin cube counterclockwise">⟲ Spin</button>
+            <button id="spinCw" type="button" aria-label="Spin cube clockwise">Spin ⟳</button>
+          </span>
+          <span class="ctl-group tip-group" role="group" aria-label="Tip: bring a new face front">
+            <span class="ctl-caption" aria-hidden="true">Tip</span>
+            <button id="tipLeft" type="button" aria-label="Tip: pull cube left, like swiping left; right face comes to front">◀</button>
+            <button id="tipUp" type="button" aria-label="Tip: pull cube up, like swiping up; bottom face comes to front">▲</button>
+            <button id="tipDown" type="button" aria-label="Tip: pull cube down, like swiping down; top face comes to front">▼</button>
+            <button id="tipRight" type="button" aria-label="Tip: pull cube right, like swiping right; left face comes to front">▶</button>
+          </span>
+          <span class="ctl-group" role="group" aria-label="Undo, reset and hint">
+            <button id="undoBtn" type="button">↩ Undo</button>
+            <button id="resetBtn" type="button">↺ Reset</button>
+            <button id="hintBtn" type="button" aria-controls="hintBar" aria-expanded="false">Hint</button>
+          </span>
+        </nav>
+
+        <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+        <aside class="menu-drawer" id="menuDrawer" aria-label="Menu" aria-hidden="true">
+          <div class="drawer-head">
+            <h1><svg class="logo-cube" width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,2 29,9.5 16,17 3,9.5" fill="#e0a02e"/><polygon points="3,9.5 16,17 16,30 3,22.5" fill="#14707a"/><polygon points="29,9.5 16,17 16,30 29,22.5" fill="#b84a6e"/><circle cx="16" cy="16.5" r="3.4" fill="#fffaf0"/></svg>Marble Maze</h1>
+            <button class="hud-btn" id="drawerClose" type="button" aria-label="Close menu">✕</button>
           </div>
-          <div class="hint-bar" id="hintBar" role="status" aria-live="polite"></div>
-          <!-- Revealed only in fullscreen (the stage is the fullscreen
-               element, so page controls are unreachable there). -->
-          <nav class="fs-controls" aria-label="Full screen controls">
-            <button type="button" data-fs-action="spin-ccw" aria-label="Spin cube counterclockwise">⟲ Spin</button>
-            <button type="button" data-fs-action="spin-cw" aria-label="Spin cube clockwise">Spin ⟳</button>
-            <button type="button" data-fs-action="undo">↩ Undo</button>
-            <button type="button" data-fs-action="reset">↺ Reset</button>
-            <button type="button" data-fs-action="hint" aria-controls="hintBar" aria-expanded="false">Hint</button>
-            <button type="button" data-fs-action="exit" aria-label="Exit full screen" title="Exit full screen (Esc)">⤡</button>
-          </nav>
-        </section>
+          <p class="drawer-level" id="drawerLevelTag"></p>
 
-        <aside class="side">
-          <section class="ctl-card controls-card" aria-label="Controls">
-            <div class="ctl-label">
-              <h2>Spin</h2>
-              <span>same face, new gravity</span>
-            </div>
-            <div class="spin-row">
-              <button id="spinCcw" type="button" aria-label="Spin cube counterclockwise">⟲ Spin</button>
-              <button id="spinCw" type="button" aria-label="Spin cube clockwise">Spin ⟳</button>
-            </div>
+          <h2 class="drawer-h">Levels</h2>
+        <nav class="level-picker" aria-label="Choose a level">
+          <div class="tier-group tier-easy" role="group" aria-label="Easy levels">
+            <span class="tier-label">Easy</span>
+            <button type="button" class="lvl-btn active" data-level="0" aria-label="Level 1, First Tilt, challenge: beat in 3 turns"><span class="lvl-num">1</span><span class="lvl-name">First Tilt</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 3</span></button>
+            <button type="button" class="lvl-btn" data-level="1" aria-label="Level 2, Sideways Rain, challenge: beat in 4 turns"><span class="lvl-num">2</span><span class="lvl-name">Sideways Rain</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
+            <button type="button" class="lvl-btn" data-level="2" aria-label="Level 3, Lane Change, challenge: beat in 2 turns"><span class="lvl-num">3</span><span class="lvl-name">Lane Change</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 2</span></button>
+            <button type="button" class="lvl-btn" data-level="3" aria-label="Level 4, Glass Staircase, challenge: beat in 5 turns"><span class="lvl-num">4</span><span class="lvl-name">Glass Staircase</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 5</span></button>
+            <button type="button" class="lvl-btn" data-level="4" aria-label="Level 5, The Long Way Down, challenge: beat in 4 turns"><span class="lvl-num">5</span><span class="lvl-name">The Long Way Down</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
+          </div>
+          <div class="tier-group tier-medium" role="group" aria-label="Medium levels">
+            <span class="tier-label">Medium</span>
+            <button type="button" class="lvl-btn" data-level="5" aria-label="Level 6, Pocket Change, challenge: beat in 4 turns"><span class="lvl-num">6</span><span class="lvl-name">Pocket Change</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
+            <button type="button" class="lvl-btn" data-level="6" aria-label="Level 7, Wrong Lane, challenge: beat in 6 turns"><span class="lvl-num">7</span><span class="lvl-name">Wrong Lane</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
+            <button type="button" class="lvl-btn" data-level="7" aria-label="Level 8, False Floor, challenge: beat in 5 turns"><span class="lvl-num">8</span><span class="lvl-name">False Floor</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 5</span></button>
+            <button type="button" class="lvl-btn" data-level="8" aria-label="Level 9, Ceiling Fan, challenge: beat in 7 turns"><span class="lvl-num">9</span><span class="lvl-name">Ceiling Fan</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 7</span></button>
+            <button type="button" class="lvl-btn" data-level="9" aria-label="Level 10, Back Door, challenge: beat in 6 turns"><span class="lvl-num">10</span><span class="lvl-name">Back Door</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
+          </div>
+          <div class="tier-group tier-hard" role="group" aria-label="Hard levels">
+            <span class="tier-label">Hard</span>
+            <button type="button" class="lvl-btn" data-level="10" aria-label="Level 11, Blind Spot, challenge: beat in 6 turns"><span class="lvl-num">11</span><span class="lvl-name">Blind Spot</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
+            <button type="button" class="lvl-btn" data-level="11" aria-label="Level 12, Around the Corner, challenge: beat in 7 turns"><span class="lvl-num">12</span><span class="lvl-name">Around the Corner</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 7</span></button>
+            <button type="button" class="lvl-btn" data-level="12" aria-label="Level 13, The Shaft, challenge: beat in 9 turns"><span class="lvl-num">13</span><span class="lvl-name">The Shaft</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 9</span></button>
+            <button type="button" class="lvl-btn" data-level="13" aria-label="Level 14, No Floor, challenge: beat in 10 turns"><span class="lvl-num">14</span><span class="lvl-name">No Floor</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 10</span></button>
+            <button type="button" class="lvl-btn" data-level="14" aria-label="Level 15, Event Horizon, challenge: beat in 10 turns"><span class="lvl-num">15</span><span class="lvl-name">Event Horizon</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 10</span></button>
+          </div>
+        </nav>
 
-            <div class="ctl-divider" aria-hidden="true"></div>
-
-            <div class="ctl-label">
-              <h2>Tip</h2>
-              <span>bring a new face front</span>
-            </div>
-            <div class="tip-pad">
-              <span></span>
-              <button id="tipUp" type="button" aria-label="Pull cube up, like swiping up; bottom face comes to front">▲</button>
-              <span></span>
-              <button id="tipLeft" type="button" aria-label="Pull cube left, like swiping left; right face comes to front">◀</button>
-              <span class="pad-center" aria-hidden="true"><span>◆</span></span>
-              <button id="tipRight" type="button" aria-label="Pull cube right, like swiping right; left face comes to front">▶</button>
-              <span></span>
-              <button id="tipDown" type="button" aria-label="Pull cube down, like swiping down; top face comes to front">▼</button>
-              <span></span>
-            </div>
-
-            <div class="util-row">
-              <button id="undoBtn" type="button">↩ Undo</button>
-              <button id="resetBtn" type="button">↺ Reset</button>
-              <button id="hintBtn" type="button" aria-controls="hintBar" aria-expanded="false">Hint</button>
-            </div>
-            <p class="touch-hint">Swipe on the cube to tip · two-finger twist to spin</p>
-            <p class="keys">
-              Keys: <kbd>Q</kbd>/<kbd>E</kbd> spin · <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> or
-              <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> tip · <kbd>R</kbd> reset · <kbd>U</kbd> undo ·
-              <kbd>1</kbd>–<kbd>9</kbd><kbd>0</kbd> levels 1–10 ·
-              <kbd>[</kbd><kbd>]</kbd> prev/next level · <kbd>F</kbd> full screen.
-              Arrows, keys, swipe and drag all pull the cube the same way:
-              go right and the front face follows right.
-            </p>
-          </section>
-        </aside>
-      </div>
-
-      <nav class="level-picker" aria-label="Choose a level">
-        <div class="tier-group tier-easy" role="group" aria-label="Easy levels">
-          <span class="tier-label">Easy</span>
-          <button type="button" class="lvl-btn active" data-level="0" aria-label="Level 1, First Tilt, challenge: beat in 3 turns"><span class="lvl-num">1</span><span class="lvl-name">First Tilt</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 3</span></button>
-          <button type="button" class="lvl-btn" data-level="1" aria-label="Level 2, Sideways Rain, challenge: beat in 4 turns"><span class="lvl-num">2</span><span class="lvl-name">Sideways Rain</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
-          <button type="button" class="lvl-btn" data-level="2" aria-label="Level 3, Lane Change, challenge: beat in 2 turns"><span class="lvl-num">3</span><span class="lvl-name">Lane Change</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 2</span></button>
-          <button type="button" class="lvl-btn" data-level="3" aria-label="Level 4, Glass Staircase, challenge: beat in 5 turns"><span class="lvl-num">4</span><span class="lvl-name">Glass Staircase</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 5</span></button>
-          <button type="button" class="lvl-btn" data-level="4" aria-label="Level 5, The Long Way Down, challenge: beat in 4 turns"><span class="lvl-num">5</span><span class="lvl-name">The Long Way Down</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
-        </div>
-        <div class="tier-group tier-medium" role="group" aria-label="Medium levels">
-          <span class="tier-label">Medium</span>
-          <button type="button" class="lvl-btn" data-level="5" aria-label="Level 6, Pocket Change, challenge: beat in 4 turns"><span class="lvl-num">6</span><span class="lvl-name">Pocket Change</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
-          <button type="button" class="lvl-btn" data-level="6" aria-label="Level 7, Wrong Lane, challenge: beat in 6 turns"><span class="lvl-num">7</span><span class="lvl-name">Wrong Lane</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
-          <button type="button" class="lvl-btn" data-level="7" aria-label="Level 8, False Floor, challenge: beat in 5 turns"><span class="lvl-num">8</span><span class="lvl-name">False Floor</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 5</span></button>
-          <button type="button" class="lvl-btn" data-level="8" aria-label="Level 9, Ceiling Fan, challenge: beat in 7 turns"><span class="lvl-num">9</span><span class="lvl-name">Ceiling Fan</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 7</span></button>
-          <button type="button" class="lvl-btn" data-level="9" aria-label="Level 10, Back Door, challenge: beat in 6 turns"><span class="lvl-num">10</span><span class="lvl-name">Back Door</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
-        </div>
-        <div class="tier-group tier-hard" role="group" aria-label="Hard levels">
-          <span class="tier-label">Hard</span>
-          <button type="button" class="lvl-btn" data-level="10" aria-label="Level 11, Blind Spot, challenge: beat in 6 turns"><span class="lvl-num">11</span><span class="lvl-name">Blind Spot</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
-          <button type="button" class="lvl-btn" data-level="11" aria-label="Level 12, Around the Corner, challenge: beat in 7 turns"><span class="lvl-num">12</span><span class="lvl-name">Around the Corner</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 7</span></button>
-          <button type="button" class="lvl-btn" data-level="12" aria-label="Level 13, The Shaft, challenge: beat in 9 turns"><span class="lvl-num">13</span><span class="lvl-name">The Shaft</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 9</span></button>
-          <button type="button" class="lvl-btn" data-level="13" aria-label="Level 14, No Floor, challenge: beat in 10 turns"><span class="lvl-num">14</span><span class="lvl-name">No Floor</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 10</span></button>
-          <button type="button" class="lvl-btn" data-level="14" aria-label="Level 15, Event Horizon, challenge: beat in 10 turns"><span class="lvl-num">15</span><span class="lvl-name">Event Horizon</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 10</span></button>
-        </div>
-      </nav>
-
-      <details class="ctl-card how-card">
-        <summary>How it works</summary>
-        <div class="how-body">
+          <h2 class="drawer-h">How it works</h2>
+          <div class="how-body drawer-how">
           <p class="how">The marble lives in a real 3D cube. Physics is 2D on the
             <b>front face</b> — the marble only rolls within its own <b>depth lane</b>
             (the highlighted slice), and only blocks in that same lane can stop it.</p>
@@ -1135,8 +1297,36 @@
           <p class="how">Each level's <b>Challenge</b> is the number to beat —
             solve it in that many turns or fewer (for example,
             “Challenge: beat in 3 turns”) to earn the badge.</p>
-        </div>
-      </details>
+          </div>
+          <p class="how drawer-how-note">The <b>Front</b> chip names the face toward you and the
+            <b>Down</b> chip names the face gravity pulls toward. Blocks in the marble's
+            highlighted lane are solid and saturated; pale, dashed blocks are in other
+            lanes and cannot stop it.</p>
+
+          <h2 class="drawer-h">Controls</h2>
+          <p class="touch-hint drawer-touch">Swipe on the cube to tip · two-finger twist to spin</p>
+          <p class="keys drawer-keys">
+            Keys: <kbd>Q</kbd>/<kbd>E</kbd> spin · <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> or
+            <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> tip · <kbd>R</kbd> reset · <kbd>U</kbd> undo ·
+            <kbd>1</kbd>–<kbd>9</kbd><kbd>0</kbd> levels 1–10 ·
+            <kbd>[</kbd><kbd>]</kbd> prev/next level · <kbd>F</kbd> full screen.
+            Arrows, keys, swipe and drag all pull the cube the same way:
+            go right and the front face follows right.
+          </p>
+          <button type="button" id="replayTutorial">↺ Replay tutorial</button>
+
+          <h2 class="drawer-h">Settings</h2>
+          <div class="settings-panel drawer-settings" id="settingsPanel" role="group" aria-label="Game feel settings">
+            <h2>Game feel</h2>
+              <label class="setting-row"><span>Sound<small>Rotation, rolling, landing, win</small></span><input type="checkbox" data-setting="sound"></label>
+              <label class="setting-row"><span>Haptics<small>Vibration on landing and win</small></span><input type="checkbox" data-setting="haptics"></label>
+              <label class="setting-row"><span>Particles<small>Landing dust and win confetti</small></span><input type="checkbox" data-setting="particles"></label>
+              <label class="setting-row"><span>Screen shake<small>Tiny shake on long falls</small></span><input type="checkbox" data-setting="shake"></label>
+              <label class="setting-row"><span>Motion effects<small>Marble trail and squash</small></span><input type="checkbox" data-setting="motion"></label>
+              <label class="setting-row"><span>Visual effects<small>Face flash and goal glow</small></span><input type="checkbox" data-setting="visual"></label>
+          </div>
+        </aside>
+      </section>
     </div>
 
     <script>
@@ -1411,6 +1601,39 @@
 
       var levelIndex = 0;
       var LEVEL = LEVELS[0];
+
+      /* Guided tutorial: a separate one-wall board (not in LEVELS,
+         so solver/tools/pars are untouched) teaching spin, tip and
+         the depth-lane rule in three guided moves:
+         Spin ⟳ rolls along the floor until the wall stops it,
+         Tip ▼ turns depth into the downhill run into the goal's
+         lane, Tip ▲ rolls along that lane into the goal. */
+      var TUTORIAL = {
+        name: "Tutorial", tag: "learn the cube", tier: "Easy", par: 3,
+        start: [0, 3, 0], goal: [3, 0, 3],
+        walls: [[2, 0, 0], [1, 2, 1], [3, 2, 1]],
+        hint: "Tutorial: <b>Spin ⟳</b>, <b>Tip ▼</b>, <b>Tip ▲</b>."
+      };
+      var TUTORIAL_STEPS = [
+        { move: "spin_cw", btn: "spinCw",
+          text: "<b>Goal:</b> roll the marble into the green ring. " +
+            "<b>Spin</b> swings gravity sideways — tap <b>Spin ⟳</b>." },
+        { move: "tip_up", btn: "tipDown",
+          text: "<b>Tip</b> brings a new face to the front, so depth " +
+            "becomes the downhill run. Tap <b>Tip ▼</b> (or swipe down)." },
+        { move: "tip_down", btn: "tipUp",
+          text: "Now you share the goal's <b>depth lane</b> — only blocks " +
+            "in your lane can stop you, and touching green wins. " +
+            "Tap <b>Tip ▲</b> to roll in." }
+      ];
+      var tutorialActive = false;
+      var tutorialStep = 0;
+      function storageGet(key) {
+        try { return window.localStorage.getItem(key); } catch (e) { return null; }
+      }
+      function storageSet(key, val) {
+        try { window.localStorage.setItem(key, val); } catch (e) { /* private mode */ }
+      }
 
       var WALLSET = {};
       function buildWallset() {
@@ -1738,6 +1961,21 @@
 
       function doMove(name) {
         if (won) return;
+        if (tutorialActive) {
+          var step = TUTORIAL_STEPS[tutorialStep];
+          if (!step || name !== step.move) {
+            /* Guided: only the prompted move counts. Nudge the card. */
+            var card = document.getElementById("tutorialCard");
+            if (card) {
+              card.classList.remove("level-enter");
+              void card.offsetWidth;
+              card.classList.add("level-enter");
+            }
+            return;
+          }
+          tutorialStep++;
+          renderTutorial();
+        }
         if (busy) { queuedMove = name; return; }
         undoStack.push(snapshot());
         moveCount++; /* every rotation counts, even if the marble can't roll */
@@ -1822,7 +2060,29 @@
         queuedMove = null;
         captureAnim = null;
         movesEl.textContent = moveCount;
+        storageSet("marble-maze-solved-once", "1");
+        hideIntro();
         var isLast = levelIndex >= LEVELS.length - 1;
+        if (tutorialActive) {
+          storageSet("marble-maze-tutorial-done", "1");
+          document.getElementById("winTitle").innerHTML =
+            '<span class="win-diamond" aria-hidden="true">◆</span> Tutorial complete!';
+          winText.textContent = "Spin swings gravity, Tip changes your lane, " +
+            "and touching green wins. Level 1 is next.";
+          nextLevelBtn.textContent = "Start Level 1 →";
+          nextLevelBtn.style.display = "";
+          document.getElementById("playAgain").textContent = "Replay tutorial";
+          document.getElementById("parBadge").classList.remove("show");
+          winBanner.classList.add("show");
+          winSound();
+          vibrate([35, 60, 35, 60, 90]);
+          burstConfetti();
+          return;
+        }
+        document.getElementById("winTitle").innerHTML =
+          '<span class="win-diamond" aria-hidden="true">◆</span> Solved!';
+        nextLevelBtn.textContent = "Next level →";
+        document.getElementById("playAgain").textContent = "Play again";
         winText.textContent = "You rolled the marble onto the goal in " +
           moveCount + (moveCount === 1 ? " move" : " moves") +
           " (challenge: beat in " + LEVEL.par +
@@ -1861,7 +2121,7 @@
       var hintSteps = 0; /* moves of the solution revealed so far */
       var hintBarEl = document.getElementById("hintBar");
       var hintBtnEl = document.getElementById("hintBtn");
-      var fsHintBtnEl = document.querySelector('[data-fs-action="hint"]');
+      var fsHintBtnEl = null; /* one Hint button in the bottom bar now */
       function hintMoves() {
         /* Solver moves named in the hint text, in order; skips
            bolded prose like "front lane" / "depth corridor".
@@ -1916,6 +2176,7 @@
         renderHint();
       }
       function advanceHint() {
+        if (tutorialActive) return;
         if (hintOpen) resetHint();
         else { hintOpen = true; renderHint(); }
       }
@@ -1937,6 +2198,8 @@
       });
 
       function reset() {
+        if (tutorialActive) tutorialStep = 0;
+        renderTutorial();
         resetGen++;
         resetHint();
         anim = null; slideAnim = null;
@@ -1958,7 +2221,7 @@
       }
 
       function undo() {
-        if (busy || !undoStack.length) return;
+        if (tutorialActive || busy || !undoStack.length) return;
         var s = undoStack.pop();
         basis = s.basis;
         marbleCell = s.cell.slice();
@@ -1978,16 +2241,18 @@
          start clean for the new level. */
       function setLevel(i) {
         if (i < 0 || i >= LEVELS.length) return;
+        tutorialActive = false;
+        tutorialStep = 0;
+        renderTutorial();
         levelIndex = i;
         LEVEL = LEVELS[i];
         buildWallset();
         var tagEl = document.getElementById("levelTag");
         tagEl.className = "level-tag tier-" + LEVEL.tier.toLowerCase();
-        tagEl.innerHTML =
-          '<span class="lt-pos">Level ' + (i + 1) + " of " + LEVELS.length + "</span>" +
-          '<span class="lt-tier">' + LEVEL.tier + "</span>" +
-          '<span class="lt-name">“' + LEVEL.name + '”</span>' +
-          '<span class="lt-tag">— ' + LEVEL.tag + "</span>";
+        tagEl.textContent = (i + 1) + " · " + LEVEL.name;
+        document.getElementById("drawerLevelTag").textContent =
+          "Level " + (i + 1) + " of " + LEVELS.length + " · " + LEVEL.tier +
+          " · “" + LEVEL.name + "” — " + LEVEL.tag;
         if (settings.motion) {
           var stageCard = document.querySelector(".stage-card");
           [tagEl, stageCard].forEach(function (el) {
@@ -2148,13 +2413,13 @@
           if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
         });
         ctx.closePath();
-        ctx.fillStyle = "rgba(20, 140, 140, 0.10)";
+        ctx.fillStyle = "rgba(20, 140, 140, 0.20)";
         ctx.fill();
-        ctx.strokeStyle = "rgba(20, 140, 140, 0.42)";
-        ctx.lineWidth = Math.max(1, W / 500);
+        ctx.strokeStyle = "rgba(13, 110, 115, 0.80)";
+        ctx.lineWidth = Math.max(2, W / 300);
         ctx.stroke();
         /* Lane grid lines */
-        ctx.strokeStyle = "rgba(20, 140, 140, 0.16)";
+        ctx.strokeStyle = "rgba(20, 140, 140, 0.30)";
         for (var gi = 1; gi < N; gi++) {
           var g1 = viewPlanePoint(disp, gi - 0.5, -0.52, laneC, project);
           var g2 = viewPlanePoint(disp, gi - 0.5, N - 0.48, laneC, project);
@@ -2214,10 +2479,16 @@
           return order[i1.kind] - order[i2.kind];
         });
 
+        /* Walls first, then the goal ring above every block (never
+           occluded), then the marble so capture stays visible. */
         items.forEach(function (it) {
           if (it.kind === "wall") drawBlock(it.pr, cell, laneC);
-          else if (it.kind === "goal") drawGoal(it.pr, cell, now);
-          else drawMarble(it.pr, cell, now);
+        });
+        items.forEach(function (it) {
+          if (it.kind === "goal") drawGoal(it.pr, cell, now);
+        });
+        items.forEach(function (it) {
+          if (it.kind === "marble") drawMarble(it.pr, cell, now);
         });
 
         /* --- Confetti --- */
@@ -2330,22 +2601,32 @@
         var x = pr.x - s / 2, y = pr.y - s / 2;
         var depthT = pr.c / (N - 1); /* 0 = back, 1 = front */
         var inLane = Math.round(pr.c) === laneC;
-        var light = 30 + depthT * 20;
-        ctx.globalAlpha = inLane ? 1 : 0.45 + depthT * 0.2;
+        /* Depth legibility: in-lane blocks are saturated, opaque and
+           cream-outlined; other lanes are pale, desaturated and
+           dashed — "solid" vs "ghost" at a glance, not just alpha. */
+        var light = inLane ? 34 + depthT * 16 : 62 + depthT * 10;
+        ctx.globalAlpha = inLane ? 1 : 0.34 + depthT * 0.14;
         var grad = ctx.createLinearGradient(x, y, x, y + s);
-        grad.addColorStop(0, "hsl(252, 30%, " + (light + 12) + "%)");
-        grad.addColorStop(1, "hsl(252, 32%, " + light + "%)");
+        if (inLane) {
+          grad.addColorStop(0, "hsl(252, 58%, " + (light + 13) + "%)");
+          grad.addColorStop(1, "hsl(252, 62%, " + light + "%)");
+        } else {
+          grad.addColorStop(0, "hsl(252, 14%, " + (light + 8) + "%)");
+          grad.addColorStop(1, "hsl(252, 12%, " + light + "%)");
+        }
         roundRectPath(x, y, s, s, s * 0.14);
         ctx.fillStyle = grad;
         ctx.fill();
-        ctx.strokeStyle = inLane ? "rgba(255,240,214,0.60)" : "rgba(190,180,215,0.38)";
-        ctx.lineWidth = Math.max(1, cell * 0.02);
+        ctx.setLineDash(inLane ? [] : [cell * 0.09, cell * 0.07]);
+        ctx.strokeStyle = inLane ? "rgba(255,240,214,0.95)" : "rgba(150,140,180,0.75)";
+        ctx.lineWidth = inLane ? Math.max(2, cell * 0.035) : Math.max(1, cell * 0.02);
         ctx.stroke();
+        ctx.setLineDash([]);
         /* top bevel highlight */
         ctx.beginPath();
         ctx.moveTo(x + s * 0.1, y + s * 0.09);
         ctx.lineTo(x + s * 0.9, y + s * 0.09);
-        ctx.strokeStyle = "rgba(255,255,255,0.28)";
+        ctx.strokeStyle = inLane ? "rgba(255,255,255,0.45)" : "rgba(255,255,255,0.18)";
         ctx.stroke();
         ctx.globalAlpha = 1;
       }
@@ -2515,8 +2796,7 @@
         draw(now);
       }
 
-      /* ---------------- Settings menu ---------------- */
-      var settingsBtn = document.getElementById("settingsBtn");
+      /* ---------------- Settings (in the menu drawer) ---------------- */
       var settingsPanel = document.getElementById("settingsPanel");
       var settingInputs = settingsPanel.querySelectorAll("input[data-setting]");
       function syncSettingsUI() {
@@ -2524,27 +2804,6 @@
           input.checked = !!settings[input.getAttribute("data-setting")];
         });
       }
-      function setSettingsOpen(open) {
-        settingsPanel.hidden = !open;
-        settingsBtn.setAttribute("aria-expanded", open ? "true" : "false");
-        if (open) syncSettingsUI();
-      }
-      settingsBtn.addEventListener("click", function (e) {
-        e.stopPropagation();
-        ensureAudio();
-        setSettingsOpen(settingsPanel.hidden);
-        uiClick();
-      });
-      settingsPanel.addEventListener("click", function (e) { e.stopPropagation(); });
-      document.addEventListener("click", function () {
-        if (!settingsPanel.hidden) setSettingsOpen(false);
-      });
-      document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape" && !settingsPanel.hidden) {
-          setSettingsOpen(false);
-          settingsBtn.focus();
-        }
-      });
       settingInputs.forEach(function (input) {
         input.addEventListener("change", function () {
           var key = input.getAttribute("data-setting");
@@ -2562,6 +2821,111 @@
         });
       });
       syncSettingsUI();
+
+      /* ---------------- Menu drawer ----------------
+         Every panel (levels, how-it-works, controls help, settings)
+         lives here, hidden until the ☰ button asks for it. The
+         drawer is inside the stage, so it also works in fullscreen. */
+      var menuBtn = document.getElementById("menuBtn");
+      var menuDrawer = document.getElementById("menuDrawer");
+      var drawerBackdrop = document.getElementById("drawerBackdrop");
+      var drawerClose = document.getElementById("drawerClose");
+      var drawerOpen = false;
+      function setDrawerOpen(open) {
+        drawerOpen = open;
+        menuDrawer.classList.toggle("open", open);
+        menuDrawer.setAttribute("aria-hidden", open ? "false" : "true");
+        if ("inert" in menuDrawer) menuDrawer.inert = !open;
+        drawerBackdrop.hidden = !open;
+        menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+        menuBtn.setAttribute("aria-label",
+          open ? "Close menu" : "Open menu: levels, help and settings");
+        if (open) drawerClose.focus();
+        else menuBtn.focus();
+      }
+      menuBtn.addEventListener("click", function () {
+        uiClick();
+        setDrawerOpen(!drawerOpen);
+      });
+      drawerClose.addEventListener("click", function () {
+        uiClick();
+        setDrawerOpen(false);
+      });
+      drawerBackdrop.addEventListener("click", function () { setDrawerOpen(false); });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && drawerOpen) setDrawerOpen(false);
+      });
+      if ("inert" in menuDrawer) menuDrawer.inert = true;
+
+      /* ---------------- Intro line + tutorial ---------------- */
+      var introLine = document.getElementById("introLine");
+      function hideIntro() { if (introLine) introLine.hidden = true; }
+      function maybeShowIntro() {
+        if (!tutorialActive &&
+            !storageGet("marble-maze-intro-dismissed") &&
+            !storageGet("marble-maze-solved-once")) {
+          introLine.hidden = false;
+        }
+      }
+      document.getElementById("introDismiss").addEventListener("click", function () {
+        storageSet("marble-maze-intro-dismissed", "1");
+        hideIntro();
+        uiClick();
+      });
+
+      function renderTutorial() {
+        var card = document.getElementById("tutorialCard");
+        if (!card) return;
+        ["spinCw", "tipDown", "tipUp"].forEach(function (id) {
+          var b = document.getElementById(id);
+          if (b) b.classList.remove("guide-pulse");
+        });
+        if (!tutorialActive) { card.hidden = true; return; }
+        var step = TUTORIAL_STEPS[Math.min(tutorialStep, TUTORIAL_STEPS.length - 1)];
+        document.getElementById("tutorialText").innerHTML = step.text;
+        var dots = "";
+        for (var i = 0; i < TUTORIAL_STEPS.length; i++) {
+          dots += '<i class="' + (i <= tutorialStep ? "on" : "") + '"></i>';
+        }
+        document.getElementById("tutorialDots").innerHTML = dots;
+        card.hidden = false;
+        var btn = document.getElementById(step.btn);
+        if (btn && tutorialStep < TUTORIAL_STEPS.length) {
+          btn.classList.add("guide-pulse");
+        }
+      }
+      function startTutorial() {
+        tutorialActive = true;
+        tutorialStep = 0;
+        levelIndex = -1;
+        LEVEL = TUTORIAL;
+        buildWallset();
+        var tagEl = document.getElementById("levelTag");
+        tagEl.className = "level-tag tier-easy";
+        tagEl.textContent = "Tutorial";
+        document.getElementById("drawerLevelTag").textContent =
+          "Tutorial — learn spin, tip and depth lanes";
+        document.getElementById("parVal").textContent = "3 turns";
+        hideIntro();
+        reset();
+        renderTutorial();
+      }
+      function endTutorial(toLevel) {
+        storageSet("marble-maze-tutorial-done", "1");
+        tutorialActive = false;
+        tutorialStep = 0;
+        renderTutorial();
+        setLevel(toLevel);
+      }
+      document.getElementById("tutorialSkip").addEventListener("click", function () {
+        uiClick();
+        endTutorial(0);
+      });
+      document.getElementById("replayTutorial").addEventListener("click", function () {
+        uiClick();
+        setDrawerOpen(false);
+        startTutorial();
+      });
 
       /* ---------------- Fullscreen ----------------
          Only the game stage (.stage-card) goes fullscreen — not the
@@ -2672,17 +3036,22 @@
       bind("tipRight", "tip_left");
 
       document.getElementById("resetBtn").addEventListener("click", function () { uiClick(); reset(); });
-      document.getElementById("playAgain").addEventListener("click", function () { uiClick(); reset(); });
-      document.getElementById("undoBtn").addEventListener("click", function () { uiClick(); undo(); });
-      document.getElementById("nextLevel").addEventListener("click", function () {
+      document.getElementById("playAgain").addEventListener("click", function () {
         uiClick();
-        setLevel(levelIndex + 1);
+        if (tutorialActive) startTutorial(); else reset();
+      });
+      document.getElementById("undoBtn").addEventListener("click", function () { uiClick(); undo(); });
+      nextLevelBtn.addEventListener("click", function () {
+        uiClick();
+        if (tutorialActive) endTutorial(0);
+        else setLevel(levelIndex + 1);
       });
       var lvlBtns = document.querySelectorAll(".lvl-btn");
       for (var li = 0; li < lvlBtns.length; li++) {
         (function (btn) {
           btn.addEventListener("click", function () {
             uiClick();
+            setDrawerOpen(false);
             setLevel(Number(btn.getAttribute("data-level")));
           });
         })(lvlBtns[li]);
@@ -2693,26 +3062,8 @@
       }
       hintBtnEl.addEventListener("click", toggleHint);
 
-      /* Fullscreen control bar (inside the stage, shown only in
-         fullscreen): same actions as the page controls, no
-         duplicated IDs. */
-      var fsBtns = document.querySelectorAll(".fs-controls button");
-      for (var fb = 0; fb < fsBtns.length; fb++) {
-        (function (btn) {
-          btn.addEventListener("click", function () {
-            var action = btn.getAttribute("data-fs-action");
-            if (action === "spin-ccw") doMove("spin_ccw");
-            else if (action === "spin-cw") doMove("spin_cw");
-            else if (action === "undo") { uiClick(); undo(); }
-            else if (action === "reset") { uiClick(); reset(); }
-            else if (action === "hint") toggleHint();
-            else if (action === "exit") toggleFullscreen();
-          });
-        })(fsBtns[fb]);
-      }
-
       document.addEventListener("keydown", function (e) {
-        if (e.repeat) return;
+        if (e.repeat || drawerOpen) return;
         var k = e.key.toLowerCase();
         if (k === "q") doMove("spin_ccw");
         else if (k === "e") doMove("spin_cw");
@@ -2845,7 +3196,8 @@
       fitCanvas();
       updateReadout();
       requestAnimationFrame(tick);
-      setLevel(0);
+      if (!storageGet("marble-maze-tutorial-done")) startTutorial();
+      else { setLevel(0); maybeShowIntro(); }
     </script>
   </body>
 </html>
