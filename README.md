@@ -1,10 +1,10 @@
 # Marble³ — Tilt Cube Marble Maze
 
-**Marble³ (Marble Cubed)** — formerly Marble Maze; the repo and URL keep the old name for now.
+**Marble³ (Marble Cubed)** — formerly Marble Maze.
 
 A Fez-inspired puzzle game: a 2D game with 3D mechanics. A marble sits inside a cube; rotate the cube in 90° increments and gravity changes with it — the marble rolls toward whichever face is now at the bottom, and the maze changes with the perspective.
 
-**Play it:** https://junkkr75.github.io/marble-maze/
+**Play it:** https://marblecubed.vercel.app/
 
 ## How it works
 
