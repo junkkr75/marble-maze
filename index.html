@@ -3131,12 +3131,6 @@
 
         /* Marble's current depth lane (in view coords). */
         var mView = viewCoords(marblePos, disp.basis, disp.move, disp.t);
-        /* Lane grid pinned to the front face: a grid plane that
-           moved front/back with the marble's slice confused
-           players (2026-12-17), as did depth-ruler dots. Solid
-           vs violet-ghost blocks show the marble's lane instead. */
-        var laneC = N - 0.48;
-
         /* --- Cube side faces ---
            Depth extrudes top-right, so a back-lane marble in the
            rightmost column projects past the front frame. Shading
@@ -3145,9 +3139,12 @@
            playtest). Drawn under everything else. */
         drawSideFaces(project, disp);
 
-        /* --- Lane plane: the slice physics is happening in ---
-           Built in view space (fixed view depth), since local depth
-           varies with orientation. */
+        /* --- Lane plane at the marble's slice (original) ---
+           Snaps to the marble's slice. Alternatives tried
+           2026-12-17 and rejected: gliding plane, pinned front
+           grid, depth dots, faded 3D lattice. User compared
+           original vs glide in-app and kept original. */
+        var laneC = Math.round(mView[2]);
         var laneCorners = viewPlaneCorners(disp, laneC, project);
         ctx.beginPath();
         laneCorners.forEach(function (pt, i) {
@@ -3159,7 +3156,6 @@
         ctx.strokeStyle = "rgba(13, 110, 115, 0.80)";
         ctx.lineWidth = Math.max(2, W / 300);
         ctx.stroke();
-        /* Lane grid lines */
         ctx.strokeStyle = "rgba(20, 140, 140, 0.30)";
         for (var gi = 1; gi < N; gi++) {
           var g1 = viewPlanePoint(disp, gi - 0.5, -0.52, laneC, project);
