@@ -27,6 +27,29 @@ Three solver-verified levels — par is the provable minimum, found by breadth-f
 2. **False Floor** — par 5 (the depth-lane trick)
 3. **Around the Corner** — par 7
 
+## Solver and difficulty detector
+
+`tools/difficulty.py` (Python 3, standard library only) parses the levels straight out of `index.html`, replays the exact game physics, and analyses each level:
+
+```sh
+python3 tools/difficulty.py            # per-level report
+python3 tools/difficulty.py --json     # machine-readable output
+python3 tools/difficulty.py --level-json my-level.json   # one ad-hoc level
+python3 tools/test_difficulty.py       # run the tests
+```
+
+The solver is a breadth-first search over every marble position × cube orientation, so par is solver-proven: the first solution found is provably the shortest, and the tool flags any level whose declared par disagrees (or that is unsolvable) with a nonzero exit status.
+
+On top of the solver, the difficulty detector scores each level 0–100 from five components, because par alone doesn't capture how hard a level *feels*:
+
+- **Length** (30%) — par, on a saturating curve.
+- **Deception** (25%) — tempting wrong moves that look like progress but aren't, plus correct moves that visibly move the marble *away* from the goal.
+- **Narrowness** (20%) — how often only one move makes progress, and how few shortest solutions exist.
+- **Concept load** (15%) — tips, distinct front faces, and false-floor passes the solution demands.
+- **Recovery cost** (10%) — extra moves needed to get back on track after one wrong move.
+
+Current scores: First Tilt 36.5, False Floor 52.0, Around the Corner 63.6.
+
 ## Tech
 
 One self-contained `index.html`: HTML, CSS, vanilla JavaScript, Canvas 2D. No build step, no dependencies. Open the file in a browser or serve it from GitHub Pages.
