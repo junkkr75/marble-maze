@@ -3139,12 +3139,13 @@
            playtest). Drawn under everything else. */
         drawSideFaces(project, disp);
 
-        /* --- Lane plane at the marble's slice (original) ---
-           Snaps to the marble's slice. Alternatives tried
-           2026-12-17 and rejected: gliding plane, pinned front
-           grid, depth dots, faded 3D lattice. User compared
-           original vs glide in-app and kept original. */
-        var laneC = Math.round(mView[2]);
+        /* --- Lane plane gliding to the marble's slice ---
+           Drawn at the marble's continuous view depth so it
+           travels front/back during tips. User compared
+           original snap vs glide in-app 2026-12-17 and chose
+           to try glide in production. Depth dots, pinned front
+           grid, and faded 3D lattice were rejected. */
+        var laneC = mView[2];
         var laneCorners = viewPlaneCorners(disp, laneC, project);
         ctx.beginPath();
         laneCorners.forEach(function (pt, i) {
