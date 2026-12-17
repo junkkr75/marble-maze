@@ -378,9 +378,9 @@
         white-space: nowrap;
       }
       .fs-controls button[data-fs-action="exit"] { flex: 0 0 54px; }
-      /* "Reveal solution" is longer than the other bar labels. */
+      /* "Hide hint" is longer than the other bar labels. */
       .fs-controls button[data-fs-action="hint"] {
-        flex: 1.4;
+        flex: 1.25;
         white-space: normal;
         line-height: 1.15;
       }
@@ -858,6 +858,26 @@
         padding: 11px 14px;
       }
       .hint-bar.show { display: block; }
+      .hint-direction { margin: 0; }
+      .hint-steps { margin: 8px 0 0; padding-left: 1.4em; }
+      .hint-steps li { margin: 2px 0; }
+      .hint-solution { margin: 10px 0 0; }
+      .hint-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+      .hint-actions button {
+        flex: 1 1 auto;
+        min-height: 44px;
+        padding: 7px 10px;
+        font-size: 0.9rem;
+        white-space: nowrap;
+      }
+      .stage-card.is-fullscreen .hint-bar { font-size: 0.92rem; }
+      .stage-card.is-fullscreen .hint-actions { margin-top: 8px; }
+      .stage-card.is-fullscreen .hint-actions button { min-height: 44px; }
 
       .keys {
         margin: 10px 0 0;
@@ -1367,6 +1387,28 @@
         }
       ];
 
+      /* One direction line per level for the first hint stage: the
+         concept that unlocks the level, without naming any move.
+         Kept separate from LEVELS so the solver tools' parsing and
+         the level data stay untouched. Indexed like LEVELS. */
+      var DIRECTIONS = [
+        "Let the marble settle, then think of the depth corridor as a downhill run waiting to happen.",
+        "Rain can fall sideways here: a wall can become the floor if you let gravity point along it.",
+        "Trust the highlighted lane, not the picture — only blocks in your slice can catch you, and the goal is in another slice.",
+        "Every landing is a wall in waiting; the staircase climbs by turning floors into walls, one after another.",
+        "Down is whichever face you put at the bottom. Choose it, then choose it back, and the goal comes to you.",
+        "The goal rattles around its pocket — roll past where it hides once, and the pocket gives it up.",
+        "That inviting ledge belongs to another lane. The way through is to fall past it on purpose.",
+        "The platform that looks like it will catch the opening drop is in the front lane, so the marble falls straight past it — plan for the fall, not the platform.",
+        "The ceiling makes a better floor than the floor does; rearrange gravity before you commit to a fall.",
+        "There is no front entrance. The way in is from behind, underneath where you would expect to stand.",
+        "The direct fall is a trap. Drop into the goal's blind spot and approach it along depth.",
+        "The goal is walled in on every side but one — the only way in is the depth corridor behind it, so take the long way around.",
+        "One corridor, six directions: the shaft only points at the goal once the cube is oriented just so, and it takes patience to line up.",
+        "No landing here is permanent. Plan two falls ahead, and do not trust a floor to stay a floor.",
+        "Everything that looks like progress is the cube lying. You will have to move away from the goal to get closer."
+      ];
+
       var levelIndex = 0;
       var LEVEL = LEVELS[0];
 
@@ -1803,48 +1845,96 @@
         burstConfetti();
       }
 
-      /* Progressive hint: the stored hint text is the full solution
-         line, so reveal it in stages — stage 1 shows only the first
-         move, stage 2 the whole line, stage 3 hides it again. One
-         shared state drives both the page button and the fullscreen
-         bar button, so their labels always agree. */
-      var hintStage = 0;
+      /* Progressive hint, three depths of help:
+         1. Hint opens a direction line (the level's concept, no
+            moves named) with options inside the hint bar.
+         2. "Next step" reveals the solver line one move at a time,
+            cumulatively (Step 1, Step 2, ...).
+         3. "Reveal all" shows every step plus the full solution
+            text stored in LEVEL.hint.
+         Hide (the Hint button again, or Hide in the bar) resets to
+         closed with no steps revealed. The action buttons live
+         inside the hint bar, which sits in the stage, so they work
+         windowed and in the fullscreen bar alike. One shared state
+         drives both Hint buttons so their labels always agree. */
+      var hintOpen = false;
+      var hintSteps = 0; /* moves of the solution revealed so far */
       var hintBarEl = document.getElementById("hintBar");
       var hintBtnEl = document.getElementById("hintBtn");
       var fsHintBtnEl = document.querySelector('[data-fs-action="hint"]');
-      function firstHintMove() {
-        /* First solver move named in the hint text; skips bolded
-           prose like "front lane" / "depth corridor". */
-        var m = LEVEL.hint.match(/<b>(Spin [⟳⟲]|Tip [▲▼◀▶])<\/b>/);
-        return m ? m[1] : null;
+      function hintMoves() {
+        /* Solver moves named in the hint text, in order; skips
+           bolded prose like "front lane" / "depth corridor".
+           Count equals LEVEL.par on every shipped level. */
+        var moves = [];
+        var re = /<b>(Spin [⟳⟲]|Tip [▲▼◀▶])<\/b>/g;
+        var m;
+        while ((m = re.exec(LEVEL.hint)) !== null) moves.push(m[1]);
+        return moves;
       }
       function renderHint() {
-        var labels = ["Hint", "Reveal solution", "Hide hint"];
-        if (hintStage === 1) {
-          var first = firstHintMove();
-          hintBarEl.innerHTML = first
-            ? "Hint: start with <b>" + first + "</b>."
-            : LEVEL.hint;
-        } else if (hintStage === 2) {
-          hintBarEl.innerHTML = LEVEL.hint;
+        if (hintOpen) {
+          var moves = hintMoves();
+          var total = moves.length;
+          var shown = Math.min(hintSteps, total);
+          var html = '<p class="hint-direction">' +
+            DIRECTIONS[levelIndex] + "</p>";
+          if (shown > 0) {
+            html += '<ol class="hint-steps">';
+            for (var i = 0; i < shown; i++) {
+              html += "<li>Step " + (i + 1) + ": <b>" + moves[i] +
+                "</b></li>";
+            }
+            html += "</ol>";
+          }
+          if (total > 0 && shown >= total) {
+            html += '<p class="hint-solution">' + LEVEL.hint + "</p>";
+          }
+          html += '<div class="hint-actions">';
+          if (shown < total) {
+            html += '<button type="button" data-hint-action="next">' +
+              "Next step (" + (shown + 1) + " of " + total +
+              ")</button>" +
+              '<button type="button" data-hint-action="all">' +
+              "Reveal all</button>";
+          }
+          html += '<button type="button" data-hint-action="hide">' +
+            "Hide</button></div>";
+          hintBarEl.innerHTML = html;
         }
-        var shown = hintStage > 0;
-        hintBarEl.classList.toggle("show", shown);
+        hintBarEl.classList.toggle("show", hintOpen);
         [hintBtnEl, fsHintBtnEl].forEach(function (btn) {
           if (!btn) return;
-          btn.textContent = labels[hintStage];
-          btn.classList.toggle("flash", shown);
-          btn.setAttribute("aria-expanded", shown ? "true" : "false");
+          btn.textContent = hintOpen ? "Hide hint" : "Hint";
+          btn.classList.toggle("flash", hintOpen);
+          btn.setAttribute("aria-expanded", hintOpen ? "true" : "false");
         });
       }
       function resetHint() {
-        hintStage = 0;
+        hintOpen = false;
+        hintSteps = 0;
         renderHint();
       }
       function advanceHint() {
-        hintStage = (hintStage + 1) % 3;
-        renderHint();
+        if (hintOpen) resetHint();
+        else { hintOpen = true; renderHint(); }
       }
+      hintBarEl.addEventListener("click", function (e) {
+        var btn = e.target.closest
+          ? e.target.closest("[data-hint-action]") : null;
+        if (!btn) return;
+        var action = btn.getAttribute("data-hint-action");
+        uiClick();
+        if (action === "next") {
+          hintSteps = Math.min(hintSteps + 1, hintMoves().length);
+          renderHint();
+        } else if (action === "all") {
+          hintSteps = hintMoves().length;
+          renderHint();
+        } else if (action === "hide") {
+          resetHint();
+        }
+      });
 
       function reset() {
         resetGen++;
