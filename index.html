@@ -1017,6 +1017,14 @@
       .menu-drawer .level-picker button .lvl-name { display: inline; }
       .menu-drawer .level-picker button .lvl-par-full { display: inline; }
       .menu-drawer .level-picker button .lvl-par-short { display: none; }
+      .daily-card {
+        border: 1.5px solid var(--panel-edge); border-radius: 16px;
+        padding: 12px; background: var(--panel-soft, transparent);
+      }
+      .daily-card p { margin: 0 0 10px; line-height: 1.45; color: var(--ink-dim); }
+      .daily-card p b { color: var(--ink); }
+      .daily-card button { width: 100%; }
+      .share-status { min-height: 1.2em; margin: 10px 0 0; font-size: 0.9rem; color: var(--ink-dim); }
       .drawer-how { border-top: 0; padding: 0; }
       .drawer-how-note { margin-top: 8px; }
       .menu-drawer p.how {
@@ -1112,8 +1120,10 @@
               <p id="winText">You reached the goal.</p>
               <div class="win-btns">
                 <button class="primary" id="nextLevel" type="button">Next level →</button>
+                <button id="shareScore" type="button" hidden>Share score</button>
                 <button id="playAgain" type="button">Play again</button>
               </div>
+              <p class="share-status" id="shareStatus" role="status" aria-live="polite"></p>
             </div>
           </div>
         </div>
@@ -1162,6 +1172,12 @@
             <button class="hud-btn" id="drawerClose" type="button" aria-label="Close menu">✕</button>
           </div>
           <p class="drawer-level" id="drawerLevelTag"></p>
+
+          <h2 class="drawer-h">Daily challenge</h2>
+          <div class="daily-card">
+            <p id="dailySummary">A fresh solver-verified cube every day.</p>
+            <button class="primary" id="playDaily" type="button">Play today's Daily</button>
+          </div>
 
           <h2 class="drawer-h">Levels</h2>
         <nav class="level-picker" aria-label="Choose a level">
@@ -1543,6 +1559,229 @@
       function storageSet(key, val) {
         try { window.localStorage.setItem(key, val); } catch (e) { /* private mode */ }
       }
+
+      /* ---------------- Daily challenge ----------------
+         One deterministic cube per calendar date, generated and
+         solver-verified entirely in the browser: the same date key
+         seeds the same RNG on every device, candidates are rolled
+         until the in-JS BFS solver proves one solvable with a
+         sensible Challenge (4-8 turns, 6-9 walls, at least two tips
+         and one spin, no three identical moves in a row). The
+         solver's shortest line becomes the hint, so Challenge and
+         hint can never disagree. Campaign LEVELS are untouched. */
+      /* DAILY-CORE-START */
+      var DAILY_MOVE_LABELS = {
+        spin_cw: "Spin ⟳", spin_ccw: "Spin ⟲",
+        tip_up: "Tip ▼", tip_down: "Tip ▲",
+        tip_left: "Tip ▶", tip_right: "Tip ◀"
+      };
+      function dailyDateKey(date) {
+        var d = date || new Date();
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+      }
+      function dailySeed(text) {
+        var h = 2166136261;
+        for (var i = 0; i < text.length; i++) {
+          h ^= text.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+      function dailyRng(seed) {
+        var a = seed >>> 0;
+        return function () {
+          a = (a + 0x6D2B79F5) >>> 0;
+          var t = a;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      function dailySlide(level, pos, basis) {
+        var walls = {};
+        level.walls.forEach(function (w) { walls[w.join(",")] = true; });
+        var g = [-basis[1][0], -basis[1][1], -basis[1][2]];
+        var p = pos.slice();
+        function atGoal(q) {
+          return q[0] === level.goal[0] && q[1] === level.goal[1] &&
+            q[2] === level.goal[2];
+        }
+        if (atGoal(p)) return { pos: p, win: true };
+        while (true) {
+          var q = [p[0] + g[0], p[1] + g[1], p[2] + g[2]];
+          if (q[0] < 0 || q[0] >= N || q[1] < 0 || q[1] >= N ||
+              q[2] < 0 || q[2] >= N || walls[q.join(",")]) break;
+          p = q;
+          if (atGoal(p)) return { pos: p, win: true };
+        }
+        return { pos: p, win: false };
+      }
+      /* BFS over marble cell x orientation, initial drop included:
+         the first win found is the provable minimum (the Challenge). */
+      function solveDaily(level) {
+        var identity = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+        var first = dailySlide(level, level.start, identity);
+        if (first.win) return { par: 0, moves: [], reachable: 1 };
+        function stateKey(pos, basis) {
+          return pos.join(",") + "|" +
+            basis[0].join(",") + ";" + basis[1].join(",") + ";" +
+            basis[2].join(",");
+        }
+        var seen = {};
+        seen[stateKey(first.pos, identity)] = true;
+        var reachable = 1;
+        var queue = [{ pos: first.pos, basis: identity, moves: [] }];
+        var names = Object.keys(MOVES);
+        while (queue.length) {
+          var next = [];
+          for (var i = 0; i < queue.length; i++) {
+            var state = queue[i];
+            for (var j = 0; j < names.length; j++) {
+              var basis = MOVES[names[j]](state.basis);
+              var slid = dailySlide(level, state.pos, basis);
+              var moves = state.moves.concat(names[j]);
+              if (slid.win) {
+                return { par: moves.length, moves: moves, reachable: reachable };
+              }
+              var k = stateKey(slid.pos, basis);
+              if (!seen[k]) {
+                seen[k] = true;
+                reachable++;
+                next.push({ pos: slid.pos, basis: basis, moves: moves });
+              }
+            }
+          }
+          queue = next;
+        }
+        return null;
+      }
+      function dailyLevelForDate(dateKey) {
+        var rand = dailyRng(dailySeed("marble-maze-daily:" + dateKey));
+        var cells = [];
+        for (var x = 0; x < N; x++)
+          for (var y = 0; y < N; y++)
+            for (var z = 0; z < N; z++) cells.push([x, y, z]);
+        for (var attempt = 0; attempt < 10000; attempt++) {
+          var pool = cells.slice();
+          for (var i = pool.length - 1; i > 0; i--) {
+            var j = Math.floor(rand() * (i + 1));
+            var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+          }
+          var start = pool[0], goal = pool[1];
+          var apart = Math.abs(start[0] - goal[0]) +
+            Math.abs(start[1] - goal[1]) + Math.abs(start[2] - goal[2]);
+          if (apart < 3) continue;
+          var wallCount = 6 + Math.floor(rand() * 4); /* 6-9 walls */
+          var candidate = {
+            start: start, goal: goal,
+            walls: pool.slice(2, 2 + wallCount)
+          };
+          var solved = solveDaily(candidate);
+          if (!solved || solved.par < 4 || solved.par > 8 ||
+              solved.reachable < 100) continue;
+          var tips = 0, repetitive = false;
+          solved.moves.forEach(function (move, idx) {
+            if (move.indexOf("tip") === 0) tips++;
+            if (idx > 1 && move === solved.moves[idx - 1] &&
+                move === solved.moves[idx - 2]) repetitive = true;
+          });
+          if (tips < 2 || tips >= solved.par || repetitive) continue;
+          var labels = solved.moves.map(function (move) {
+            return "<b>" + DAILY_MOVE_LABELS[move] + "</b>";
+          });
+          return {
+            name: "Daily Challenge",
+            tag: dateKey,
+            tier: "Medium",
+            par: solved.par,
+            start: candidate.start,
+            goal: candidate.goal,
+            walls: candidate.walls,
+            hint: "Today's solver line: " + labels.join(", ") + ".",
+            dateKey: dateKey,
+            solution: solved.moves.slice()
+          };
+        }
+        /* Practically unreachable (a match lands within ~50 rolls);
+           fall back to a known solver-verified campaign cube so the
+           Daily is never broken. */
+        var fallback = LEVELS[7];
+        return {
+          name: "Daily Challenge", tag: dateKey, tier: fallback.tier,
+          par: fallback.par, start: fallback.start, goal: fallback.goal,
+          walls: fallback.walls, hint: fallback.hint, dateKey: dateKey,
+          solution: []
+        };
+      }
+      function dailyStars(moves, par) {
+        return moves <= par ? 3 : (moves <= par + 2 ? 2 : 1);
+      }
+      /* DAILY-CORE-END */
+      var dailyActive = false;
+      var dailyDate = null;      /* date key of the Daily being played */
+      var dailyDirection = "";
+      var lastDailyResult = null; /* {dateKey, moves, par, stars, streak} */
+      var dailyRecord = { streak: 0, bestStreak: 0, lastSolved: null, best: {} };
+      try {
+        var parsedDaily = JSON.parse(storageGet("marble-maze-daily") || "null");
+        if (parsedDaily && parsedDaily.best) dailyRecord = parsedDaily;
+      } catch (e) { /* corrupt daily record resets quietly */ }
+      function saveDailyRecord() {
+        storageSet("marble-maze-daily", JSON.stringify(dailyRecord));
+      }
+      function dailyDayNumber(dateKey) {
+        var parts = dateKey.split("-");
+        return Math.round(Date.UTC(
+          Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])) / 86400000);
+      }
+      /* Current streak, forgiving until today's Daily is solved:
+         a streak ending yesterday is still alive today. */
+      function currentDailyStreak() {
+        if (!dailyRecord.lastSolved) return 0;
+        var gap = dailyDayNumber(dailyDateKey()) -
+          dailyDayNumber(dailyRecord.lastSolved);
+        return gap <= 1 ? (dailyRecord.streak || 0) : 0;
+      }
+      function recordDailyWin(dateKey, moves, par) {
+        var stars = dailyStars(moves, par);
+        var previousBest = dailyRecord.best[dateKey];
+        if (dailyRecord.lastSolved !== dateKey) {
+          var gap = dailyRecord.lastSolved
+            ? dailyDayNumber(dateKey) - dailyDayNumber(dailyRecord.lastSolved)
+            : null;
+          dailyRecord.streak = gap === 1 ? (dailyRecord.streak || 0) + 1 : 1;
+          dailyRecord.lastSolved = dateKey;
+        }
+        if (!previousBest || moves < previousBest.moves) {
+          dailyRecord.best[dateKey] = { moves: moves, stars: stars };
+        }
+        dailyRecord.bestStreak = Math.max(
+          dailyRecord.bestStreak || 0, dailyRecord.streak || 0);
+        saveDailyRecord();
+        lastDailyResult = {
+          dateKey: dateKey, moves: moves, par: par, stars: stars,
+          streak: dailyRecord.streak
+        };
+        return lastDailyResult;
+      }
+      function renderDailySummary() {
+        var el = document.getElementById("dailySummary");
+        var btn = document.getElementById("playDaily");
+        if (!el || !btn) return;
+        var today = dailyDateKey();
+        var level = dailyLevelForDate(today);
+        var best = dailyRecord.best[today];
+        var streak = currentDailyStreak();
+        el.innerHTML = "<b>" + today + "</b> · Challenge: beat in " +
+          level.par + " turns" +
+          (best ? " · solved in " + best.moves + " " +
+            "★★★".slice(0, best.stars) : " · not solved yet") +
+          "<br>Streak: <b>" + streak + " 🔥</b>" +
+          (dailyRecord.bestStreak
+            ? " · best streak " + dailyRecord.bestStreak : "");
+        btn.textContent = best ? "Replay today's Daily" : "Play today's Daily";
+      }
       /* Progress: solved marks, best moves, challenge stars and the
          last-played level, persisted beside the settings. */
       var progress = { levels: {}, last: 0 };
@@ -1564,7 +1803,11 @@
         var cue = document.getElementById("progressCue");
         if (!cue) return;
         var stars = totalStars();
-        if (tutorialActive || levelIndex < 0) {
+        if (dailyActive) {
+          cue.textContent = "Daily · 🔥" + currentDailyStreak();
+          cue.setAttribute("aria-label", "Daily challenge, streak " +
+            currentDailyStreak() + " days");
+        } else if (tutorialActive || levelIndex < 0) {
           cue.textContent = "★" + stars;
           cue.setAttribute("aria-label", stars + " stars earned");
         } else {
@@ -2006,6 +2249,8 @@
         movesEl.textContent = moveCount;
         storageSet("marble-maze-solved-once", "1");
         hideIntro();
+        document.getElementById("shareScore").hidden = true;
+        document.getElementById("shareStatus").textContent = "";
         var isLast = levelIndex >= LEVELS.length - 1;
         if (tutorialActive) {
           storageSet("marble-maze-tutorial-done", "1");
@@ -2022,6 +2267,41 @@
           document.getElementById("playAgain").textContent = "Replay tutorial";
           document.getElementById("parBadge").classList.remove("show");
           winBanner.classList.add("show");
+          winSound();
+          vibrate([35, 60, 35, 60, 90]);
+          burstConfetti();
+          return;
+        }
+        if (dailyActive) {
+          var result = recordDailyWin(dailyDate, moveCount, LEVEL.par);
+          renderDailySummary();
+          renderProgressCue();
+          document.getElementById("winTitle").innerHTML =
+            '<span class="win-diamond" aria-hidden="true">◆</span> Daily solved!';
+          winText.textContent = dailyDate + " — solved in " + moveCount +
+            (moveCount === 1 ? " move" : " moves") +
+            " (challenge: beat in " + LEVEL.par + " turns) " +
+            "★★★".slice(0, result.stars) +
+            ". Streak: " + result.streak + " 🔥";
+          nextLevelBtn.textContent = "Back to campaign →";
+          nextLevelBtn.style.display = "";
+          document.getElementById("playAgain").textContent = "Play again";
+          document.getElementById("shareScore").hidden = false;
+          var dailyBadge = document.getElementById("parBadge");
+          if (moveCount < LEVEL.par) {
+            dailyBadge.textContent = "★ Beat the challenge!";
+            dailyBadge.classList.add("show");
+          } else if (moveCount === LEVEL.par) {
+            dailyBadge.textContent = "★ Challenge met!";
+            dailyBadge.classList.add("show");
+          } else {
+            dailyBadge.classList.remove("show");
+          }
+          winBanner.classList.add("show");
+          try {
+            winBanner.querySelector(".win-card")
+              .scrollIntoView({ block: "center", behavior: "smooth" });
+          } catch (e) { /* already visible */ }
           winSound();
           vibrate([35, 60, 35, 60, 90]);
           burstConfetti();
@@ -2109,7 +2389,7 @@
               " in.</p>";
           }
           html += '<p class="hint-direction">' +
-            DIRECTIONS[levelIndex] + "</p>";
+            (dailyActive ? dailyDirection : DIRECTIONS[levelIndex]) + "</p>";
           if (shown > 0) {
             html += '<ol class="hint-steps">';
             for (var i = 0; i < shown; i++) {
@@ -2219,6 +2499,7 @@
          start clean for the new level. */
       function setLevel(i) {
         if (i < 0 || i >= LEVELS.length) return;
+        dailyActive = false;
         tutorialActive = false;
         tutorialStep = 0;
         renderTutorial();
@@ -2901,6 +3182,7 @@
         }
       }
       function startTutorial() {
+        dailyActive = false;
         tutorialActive = true;
         tutorialStep = 0;
         levelIndex = -1;
@@ -2941,6 +3223,87 @@
         startTutorial();
       });
 
+      function startDaily() {
+        dailyDate = dailyDateKey();
+        LEVEL = dailyLevelForDate(dailyDate);
+        dailyActive = true;
+        tutorialActive = false;
+        tutorialStep = 0;
+        levelIndex = -2;
+        dailyDirection = "A fresh cube for " + dailyDate +
+          ". Trust the highlighted lane: solid blocks can stop you, " +
+          "faint ghosts cannot, and the way through changes which " +
+          "face is the floor more than once.";
+        buildWallset();
+        renderTutorial();
+        var tagEl = document.getElementById("levelTag");
+        tagEl.className = "level-tag tier-medium";
+        tagEl.textContent = "Daily · " + dailyDate;
+        document.getElementById("drawerLevelTag").textContent =
+          "Daily Challenge · " + dailyDate + " · streak " +
+          currentDailyStreak() + " 🔥";
+        document.getElementById("parVal").textContent =
+          LEVEL.par + (LEVEL.par === 1 ? " turn" : " turns");
+        document.getElementById("challengeStat").style.visibility = "";
+        document.querySelectorAll(".lvl-btn").forEach(function (btn) {
+          btn.classList.remove("active");
+          btn.setAttribute("aria-pressed", "false");
+        });
+        hideIntro();
+        renderProgressCue();
+        renderDailySummary();
+        maybeShowSwipeHint();
+        reset();
+      }
+      document.getElementById("playDaily").addEventListener("click", function () {
+        uiClick();
+        setDrawerOpen(false);
+        startDaily();
+      });
+
+      /* Share score: native share sheet where available, clipboard
+         fallback everywhere else. */
+      function dailyShareText() {
+        var r = lastDailyResult;
+        if (!r) return "";
+        return "🟠 Marble Maze Daily " + r.dateKey + "\n" +
+          "Solved in " + r.moves + (r.moves === 1 ? " move" : " moves") +
+          " (Challenge: beat in " + r.par + ") " +
+          "★★★".slice(0, r.stars) + "\n" +
+          "Streak: " + r.streak + " 🔥\n" +
+          "https://junkkr75.github.io/marble-maze/";
+      }
+      document.getElementById("shareScore").addEventListener("click", function () {
+        var status = document.getElementById("shareStatus");
+        var text = dailyShareText();
+        if (!text) return;
+        uiClick();
+        function copied() { status.textContent = "Score copied — paste it anywhere."; }
+        function copyFallback() {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(copied, function () {
+              status.textContent = text;
+            });
+          } else {
+            status.textContent = text;
+          }
+        }
+        if (navigator.share) {
+          navigator.share({
+            title: "Marble Maze Daily",
+            text: text,
+            url: "https://junkkr75.github.io/marble-maze/"
+          }).then(function () {
+            status.textContent = "Shared!";
+          }, function (err) {
+            if (err && err.name === "AbortError") return; /* user cancelled */
+            copyFallback();
+          });
+        } else {
+          copyFallback();
+        }
+      });
+
       /* ---------------- Input ---------------- */
       function bind(id, move) {
         document.getElementById(id).addEventListener("click", function () { doMove(move); });
@@ -2965,6 +3328,7 @@
       nextLevelBtn.addEventListener("click", function () {
         uiClick();
         if (tutorialActive) endTutorial(0);
+        else if (dailyActive) setLevel(progress.last || 0);
         else setLevel(levelIndex + 1);
       });
       var lvlBtns = document.querySelectorAll(".lvl-btn");
@@ -3115,6 +3479,7 @@
       /* ---------------- Go ---------------- */
       fitCanvas();
       requestAnimationFrame(tick);
+      renderDailySummary();
       if (!storageGet("marble-maze-tutorial-done")) startTutorial();
       else {
         var resume = Math.max(0, Math.min(LEVELS.length - 1, progress.last || 0));

@@ -41,6 +41,10 @@ Fifteen solver-verified levels in three difficulty tiers of five, ordered as a g
 | 14 | Hard | No Floor | 10 | 69.3 |
 | 15 | Hard | Event Horizon | 10 | 72.2 |
 
+## Daily challenge
+
+The menu drawer has a **Daily challenge**: one fresh cube per calendar date, generated deterministically in the browser from the date (same cube for everyone that day, no server) and verified solvable by an in-JS BFS solver before it is shown. Each Daily has 6–9 walls and a Challenge of 4–8 turns (the solver-proven minimum); the staged Hint reveals the solver's line. Solving it records your best moves and stars for the day (★★★ at or under the Challenge) and builds a day streak, all persisted in `localStorage`. The win card's **Share score** button shares the date, moves, Challenge, stars, streak, and game link via the native share sheet, falling back to copying the text to the clipboard.
+
 ## Solver and difficulty detector
 
 `tools/difficulty.py` (Python 3, standard library only) parses the levels straight out of `index.html`, replays the exact game physics, and analyses each level:
