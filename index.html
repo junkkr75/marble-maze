@@ -2485,12 +2485,16 @@
       function tick(now) {
         requestAnimationFrame(tick);
         if (slideAnim) {
-          var t = Math.min(1, (now - slideAnim.t0) / Math.max(1, slideAnim.dur));
+          /* Clamp to [0, 1]: a rAF timestamp can precede the
+             performance.now() stamped at slide start (notably the
+             opening drop), and a negative t would index path[-1]. */
+          var t = Math.max(0, Math.min(1,
+            (now - slideAnim.t0) / Math.max(1, slideAnim.dur)));
           var totalCells = slideAnim.path.length - 1;
           /* Winning slides decelerate harder into the goal cup. */
           var eased = slideAnim.win ? 1 - Math.pow(1 - t, 4) : easeOut(t);
           var f = eased * totalCells;
-          var idx = Math.min(totalCells - 1, Math.floor(f));
+          var idx = Math.max(0, Math.min(totalCells - 1, Math.floor(f)));
           var frac = f - idx;
           var p0 = slideAnim.path[idx], p1 = slideAnim.path[idx + 1];
           marblePos = [
