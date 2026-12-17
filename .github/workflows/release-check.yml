@@ -1,0 +1,25 @@
+name: Release check
+
+# Guards the public Marble³ link: canonical/share/OG URLs, saved-progress
+# storage keys, campaign solvability, and frozen Daily boards.
+# Note: Vercel deploys pushes to main immediately, so this workflow is a
+# safety net, not the gate -- tools/release_check.py must pass locally
+# BEFORE pushing (see README "Release safety").
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  release-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run release gate
+        run: python3 tools/release_check.py
