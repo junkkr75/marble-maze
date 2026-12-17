@@ -22,9 +22,9 @@ All tip inputs use the same pull-the-cube mapping: input right = the front face 
 
 ## Levels
 
-Fifteen solver-verified levels in three difficulty tiers of five, ordered as a gradual staircase: difficulty scores (see below) climb from 36.5 to 72.2 in steps of about +2 to +3.5, including across tier boundaries. Par is the provable minimum, found by breadth-first search over every marble position × cube orientation. The three original hand-made levels anchor the campaign (Levels 1, 8 and 12); the other twelve were generated and selected against target scores by `tools/generate_levels.py`.
+Fifteen solver-verified levels in three difficulty tiers of five, ordered as a gradual staircase: difficulty scores (see below) climb from 36.5 to 72.2 in steps of about +2 to +3.5, including across tier boundaries. Each level's challenge number is the provable minimum number of moves, found by breadth-first search over every marble position × cube orientation. The three original hand-made levels anchor the campaign (Levels 1, 8 and 12); the other twelve were generated and selected against target scores by `tools/generate_levels.py`.
 
-| # | Tier | Level | Par | Difficulty |
+| # | Tier | Level | Challenge | Difficulty |
 |---|------|-------|-----|------------|
 | 1 | Easy | First Tilt | 3 | 36.5 |
 | 2 | Easy | Sideways Rain | 4 | 38.6 |
@@ -53,11 +53,11 @@ python3 tools/difficulty.py --level-json my-level.json   # one ad-hoc level
 python3 tools/test_difficulty.py       # run the tests
 ```
 
-The solver is a breadth-first search over every marble position × cube orientation, so par is solver-proven: the first solution found is provably the shortest, and the tool flags any level whose declared par disagrees (or that is unsolvable) with a nonzero exit status.
+The solver is a breadth-first search over every marble position × cube orientation, so the challenge number is solver-proven: the first solution found is provably the shortest, and the tool flags any level whose declared challenge disagrees (or that is unsolvable) with a nonzero exit status.
 
-On top of the solver, the difficulty detector scores each level 0–100 from five components, because par alone doesn't capture how hard a level *feels*:
+On top of the solver, the difficulty detector scores each level 0–100 from five components, because the challenge number alone doesn't capture how hard a level *feels*:
 
-- **Length** (30%) — par, on a saturating curve.
+- **Length** (30%) — the challenge number (minimum moves), on a saturating curve.
 - **Deception** (25%) — tempting wrong moves that look like progress but aren't, plus correct moves that visibly move the marble *away* from the goal.
 - **Narrowness** (20%) — how often only one move makes progress, and how few shortest solutions exist.
 - **Concept load** (15%) — tips, distinct front faces, and false-floor passes the solution demands.
@@ -67,7 +67,7 @@ Scores for all fifteen levels are in the table above; the anchors score First Ti
 
 ## Level generator
 
-`tools/generate_levels.py` (Python 3, standard library only) builds the campaign: it rolls a seeded random pool of candidate layouts, scores each with the difficulty detector, hill-climbs mutations for any slot the pool can't hit closely, and selects one level per slot against a target-score staircase, with quality filters (solvable, par range per tier, at least one tip in the solution, deception required in Medium/Hard, no near-duplicates or rotated copies).
+`tools/generate_levels.py` (Python 3, standard library only) builds the campaign: it rolls a seeded random pool of candidate layouts, scores each with the difficulty detector, hill-climbs mutations for any slot the pool can't hit closely, and selects one level per slot against a target-score staircase, with quality filters (solvable, challenge range per tier, at least one tip in the solution, deception required in Medium/Hard, no near-duplicates or rotated copies).
 
 ```sh
 python3 tools/generate_levels.py            # candidate report + staircase table
@@ -79,7 +79,7 @@ It is deterministic: the default seed and pool reproduce the shipped fifteen lev
 
 ## Game feel and settings
 
-The cube is juicy: synthesized WebAudio sounds (rotation whoosh, rolling ticks, a landing thock that deepens with fall distance, a win arpeggio — no audio files), haptic pulses on landing, marble squash-and-stretch with a height-aware drop shadow, a motion trail, landing dust, a down-face color flash after tips, a glowing pulsing goal, a tiny screen shake on long falls, and a Par / Under-par badge on the win card.
+The cube is juicy: synthesized WebAudio sounds (rotation whoosh, rolling ticks, a landing thock that deepens with fall distance, a win arpeggio — no audio files), haptic pulses on landing, marble squash-and-stretch with a height-aware drop shadow, a motion trail, landing dust, a down-face color flash after tips, a glowing pulsing goal that catches the marble — a winning slide decelerates into the goal cup, the marble sinks and settles there with a glow flare, then the win card and its “Challenge met!” / “Beat the challenge!” badge appears. Effects never block play: landing dust fades in the background while you make the next move, and a move entered mid-animation is buffered and fires as soon as the cube settles.
 
 The **⚙ Settings** menu (top right) toggles each of these individually — Sound, Haptics, Particles, Screen shake, Motion effects (trail & squash), and Visual effects (face flash & goal glow). Choices persist in `localStorage` and take effect immediately. If your system prefers reduced motion, shake/particles/motion effects start off; you can still turn them on.
 

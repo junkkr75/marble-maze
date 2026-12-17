@@ -432,7 +432,9 @@
         font-size: 0.78rem;
         font-weight: 600;
         color: var(--ink-dim);
+        white-space: nowrap;
       }
+      .level-picker button .lvl-par-short { display: none; }
       .level-picker button.active {
         background: var(--accent);
         border-color: var(--accent);
@@ -506,6 +508,8 @@
         }
         .level-picker button .lvl-name { display: none; }
         .level-picker button .lvl-par { font-size: 0.64rem; line-height: 1.1; }
+        .level-picker button .lvl-par-full { display: none; }
+        .level-picker button .lvl-par-short { display: inline; }
         .layout { gap: 12px; }
         .stage-card { max-width: none; padding: 10px; }
         .readout { margin-top: 8px; gap: 6px; }
@@ -526,7 +530,7 @@
         <span class="level-tag" id="levelTag">Level 1 of 15 · Easy · “First Tilt” — a marble in a glass cube</span>
         <div class="stats">
           <span class="stat">Moves <b id="moves">0</b></span>
-          <span class="stat">Par <b id="parVal">3</b></span>
+          <span class="stat">Challenge <b id="parVal">3</b></span>
           <span class="settings-wrap">
             <button class="sound-toggle" id="settingsBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPanel">⚙ Settings</button>
             <div class="settings-panel" id="settingsPanel" hidden role="group" aria-label="Game feel settings">
@@ -546,27 +550,27 @@
       <nav class="level-picker" aria-label="Choose a level">
         <div class="tier-group" role="group" aria-label="Easy levels">
           <span class="tier-label">Easy</span>
-          <button type="button" class="lvl-btn active" data-level="0"><span class="lvl-num">1</span><span class="lvl-name">· First Tilt</span> <span class="lvl-par">Par 3</span></button>
-          <button type="button" class="lvl-btn" data-level="1"><span class="lvl-num">2</span><span class="lvl-name">· Sideways Rain</span> <span class="lvl-par">Par 4</span></button>
-          <button type="button" class="lvl-btn" data-level="2"><span class="lvl-num">3</span><span class="lvl-name">· Lane Change</span> <span class="lvl-par">Par 2</span></button>
-          <button type="button" class="lvl-btn" data-level="3"><span class="lvl-num">4</span><span class="lvl-name">· Glass Staircase</span> <span class="lvl-par">Par 5</span></button>
-          <button type="button" class="lvl-btn" data-level="4"><span class="lvl-num">5</span><span class="lvl-name">· The Long Way Down</span> <span class="lvl-par">Par 4</span></button>
+          <button type="button" class="lvl-btn active" data-level="0" aria-label="Level 1, First Tilt, challenge 3 moves"><span class="lvl-num">1</span><span class="lvl-name">· First Tilt</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 3</span></button>
+          <button type="button" class="lvl-btn" data-level="1" aria-label="Level 2, Sideways Rain, challenge 4 moves"><span class="lvl-num">2</span><span class="lvl-name">· Sideways Rain</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
+          <button type="button" class="lvl-btn" data-level="2" aria-label="Level 3, Lane Change, challenge 2 moves"><span class="lvl-num">3</span><span class="lvl-name">· Lane Change</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 2</span></button>
+          <button type="button" class="lvl-btn" data-level="3" aria-label="Level 4, Glass Staircase, challenge 5 moves"><span class="lvl-num">4</span><span class="lvl-name">· Glass Staircase</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 5</span></button>
+          <button type="button" class="lvl-btn" data-level="4" aria-label="Level 5, The Long Way Down, challenge 4 moves"><span class="lvl-num">5</span><span class="lvl-name">· The Long Way Down</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
         </div>
         <div class="tier-group" role="group" aria-label="Medium levels">
           <span class="tier-label">Medium</span>
-          <button type="button" class="lvl-btn" data-level="5"><span class="lvl-num">6</span><span class="lvl-name">· Pocket Change</span> <span class="lvl-par">Par 4</span></button>
-          <button type="button" class="lvl-btn" data-level="6"><span class="lvl-num">7</span><span class="lvl-name">· Wrong Lane</span> <span class="lvl-par">Par 6</span></button>
-          <button type="button" class="lvl-btn" data-level="7"><span class="lvl-num">8</span><span class="lvl-name">· False Floor</span> <span class="lvl-par">Par 5</span></button>
-          <button type="button" class="lvl-btn" data-level="8"><span class="lvl-num">9</span><span class="lvl-name">· Ceiling Fan</span> <span class="lvl-par">Par 7</span></button>
-          <button type="button" class="lvl-btn" data-level="9"><span class="lvl-num">10</span><span class="lvl-name">· Back Door</span> <span class="lvl-par">Par 6</span></button>
+          <button type="button" class="lvl-btn" data-level="5" aria-label="Level 6, Pocket Change, challenge 4 moves"><span class="lvl-num">6</span><span class="lvl-name">· Pocket Change</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 4</span></button>
+          <button type="button" class="lvl-btn" data-level="6" aria-label="Level 7, Wrong Lane, challenge 6 moves"><span class="lvl-num">7</span><span class="lvl-name">· Wrong Lane</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
+          <button type="button" class="lvl-btn" data-level="7" aria-label="Level 8, False Floor, challenge 5 moves"><span class="lvl-num">8</span><span class="lvl-name">· False Floor</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 5</span></button>
+          <button type="button" class="lvl-btn" data-level="8" aria-label="Level 9, Ceiling Fan, challenge 7 moves"><span class="lvl-num">9</span><span class="lvl-name">· Ceiling Fan</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 7</span></button>
+          <button type="button" class="lvl-btn" data-level="9" aria-label="Level 10, Back Door, challenge 6 moves"><span class="lvl-num">10</span><span class="lvl-name">· Back Door</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
         </div>
         <div class="tier-group" role="group" aria-label="Hard levels">
           <span class="tier-label">Hard</span>
-          <button type="button" class="lvl-btn" data-level="10"><span class="lvl-num">11</span><span class="lvl-name">· Blind Spot</span> <span class="lvl-par">Par 6</span></button>
-          <button type="button" class="lvl-btn" data-level="11"><span class="lvl-num">12</span><span class="lvl-name">· Around the Corner</span> <span class="lvl-par">Par 7</span></button>
-          <button type="button" class="lvl-btn" data-level="12"><span class="lvl-num">13</span><span class="lvl-name">· The Shaft</span> <span class="lvl-par">Par 9</span></button>
-          <button type="button" class="lvl-btn" data-level="13"><span class="lvl-num">14</span><span class="lvl-name">· No Floor</span> <span class="lvl-par">Par 10</span></button>
-          <button type="button" class="lvl-btn" data-level="14"><span class="lvl-num">15</span><span class="lvl-name">· Event Horizon</span> <span class="lvl-par">Par 10</span></button>
+          <button type="button" class="lvl-btn" data-level="10" aria-label="Level 11, Blind Spot, challenge 6 moves"><span class="lvl-num">11</span><span class="lvl-name">· Blind Spot</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 6</span></button>
+          <button type="button" class="lvl-btn" data-level="11" aria-label="Level 12, Around the Corner, challenge 7 moves"><span class="lvl-num">12</span><span class="lvl-name">· Around the Corner</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 7</span></button>
+          <button type="button" class="lvl-btn" data-level="12" aria-label="Level 13, The Shaft, challenge 9 moves"><span class="lvl-num">13</span><span class="lvl-name">· The Shaft</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 9</span></button>
+          <button type="button" class="lvl-btn" data-level="13" aria-label="Level 14, No Floor, challenge 10 moves"><span class="lvl-num">14</span><span class="lvl-name">· No Floor</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 10</span></button>
+          <button type="button" class="lvl-btn" data-level="14" aria-label="Level 15, Event Horizon, challenge 10 moves"><span class="lvl-num">15</span><span class="lvl-name">· Event Horizon</span> <span class="lvl-par"><span class="lvl-par-full">Challenge</span><span class="lvl-par-short">Ch.</span> 10</span></button>
         </div>
       </nav>
 
@@ -577,7 +581,7 @@
             <div class="win-banner" id="winBanner">
               <div class="win-card">
                 <h2>🎉 Solved!</h2>
-                <div class="par-badge" id="parBadge">Par!</div>
+                <div class="par-badge" id="parBadge">★ Challenge met!</div>
                 <p id="winText">You reached the goal.</p>
                 <div class="win-btns">
                   <button class="primary" id="nextLevel" type="button">Next level →</button>
@@ -962,6 +966,7 @@
       var marblePos = LEVEL.start.slice();    /* float pos for rendering */
       var moveCount = 0;
       var busy = false;
+      var queuedMove = null; /* one buffered move, fired the instant busy clears */
       var won = false;
       var undoStack = [];
       var particles = [];
@@ -1099,6 +1104,9 @@
       var faceFlash = null; /* {t0, color} new down-face highlight */
       var dust = [];        /* landing dust puffs, local cube space */
       var trail = [];       /* fading marble ghosts during a slide */
+      var captureAnim = null; /* {t0, dur} goal cup-settle on a win */
+      var goalFlare = null;   /* {t0} expanding goal glow ring on capture */
+      var lastFrameNow = 0;   /* for frame-rate-independent particle fade */
       var lastTickCell = -1;
 
       function spawnDust(cellPos, cells) {
@@ -1208,8 +1216,22 @@
         };
       }
 
+      /* Cosmetic effects (dust, trail, confetti, squash) never hold
+         the input lock: busy covers only the rotation + slide (and
+         the brief goal capture). A move made during that window is
+         buffered — latest one wins — and fires the moment the lock
+         clears, so input during a fall or while dust fades is never
+         dropped and never waits on particles. */
+      function flushQueuedMove() {
+        if (busy || won || !queuedMove) return;
+        var name = queuedMove;
+        queuedMove = null;
+        doMove(name);
+      }
+
       function doMove(name) {
-        if (busy || won) return;
+        if (won) return;
+        if (busy) { queuedMove = name; return; }
         undoStack.push(snapshot());
         moveCount++; /* every rotation counts, even if the marble can't roll */
         movesEl.textContent = moveCount;
@@ -1235,8 +1257,9 @@
         var gen = resetGen;
         var res = slidePath(marbleCell, basis);
         if (res.path.length <= 1) {
-          if (res.win) return finishWin();
+          if (res.win) return captureGoal(gen, 0);
           busy = false;
+          flushQueuedMove();
           return;
         }
         lastTickCell = 0;
@@ -1253,10 +1276,34 @@
           marbleCell = last.slice();
           marblePos = last.slice();
           slideAnim = null;
-          onLand(res.path.length - 1, last);
-          if (res.win) return finishWin();
+          if (res.win) return captureGoal(gen, res.path.length - 1);
+          /* Unlock BEFORE spawning landing effects: dust/squash/shake
+             are pure decoration and must never delay the next move.
+             Dust keeps fading in the background across moves. */
           busy = false;
+          onLand(res.path.length - 1, last);
+          flushQueuedMove();
         }, total + 20);
+      }
+
+      /* Goal capture: the pass-through win rule is unchanged (the
+         slide path already ends in the goal cell), but the marble
+         now visibly settles into the goal cup — sink + shrink with
+         a glow flare — before the win banner/confetti. With motion
+         effects off (incl. reduced-motion defaults) it is instant;
+         the flare still plays if visual effects are on. */
+      function captureGoal(gen, cells) {
+        marbleCell = LEVEL.goal.slice();
+        marblePos = LEVEL.goal.slice();
+        goalFlare = { t0: performance.now() };
+        onLand(Math.max(1, cells), LEVEL.goal);
+        if (!settings.motion) return finishWin();
+        captureAnim = { t0: performance.now(), dur: 380 };
+        setTimeout(function () {
+          if (gen !== resetGen) return; /* reset / level switch superseded */
+          captureAnim = null;
+          finishWin();
+        }, captureAnim.dur);
       }
 
       var nextLevelBtn = document.getElementById("nextLevel");
@@ -1265,19 +1312,21 @@
         /* moveCount was already incremented in doMove for this rotation. */
         won = true;
         busy = false;
+        queuedMove = null;
+        captureAnim = null;
         movesEl.textContent = moveCount;
         var isLast = levelIndex >= LEVELS.length - 1;
         winText.textContent = "You rolled the marble onto the goal in " +
           moveCount + (moveCount === 1 ? " move" : " moves") +
-          " (par " + LEVEL.par + ")." +
+          " (challenge: " + LEVEL.par + " moves)." +
           (isLast ? " That's every level — nice solving!" : "");
         nextLevelBtn.style.display = isLast ? "none" : "";
         var badge = document.getElementById("parBadge");
         if (moveCount < LEVEL.par) {
-          badge.textContent = "★ Under par!";
+          badge.textContent = "★ Beat the challenge!";
           badge.classList.add("show");
         } else if (moveCount === LEVEL.par) {
-          badge.textContent = "★ Par!";
+          badge.textContent = "★ Challenge met!";
           badge.classList.add("show");
         } else {
           badge.classList.remove("show");
@@ -1299,6 +1348,7 @@
         undoStack = [];
         particles = [];
         dust = []; trail = []; squash = null; shake = null; faceFlash = null;
+        captureAnim = null; goalFlare = null; queuedMove = null;
         document.getElementById("parBadge").classList.remove("show");
         winBanner.classList.remove("show");
         updateReadout();
@@ -1316,6 +1366,7 @@
         moveCount = s.moves;
         won = false;
         dust = []; trail = []; squash = null; shake = null; faceFlash = null;
+        captureAnim = null; goalFlare = null; queuedMove = null;
         document.getElementById("parBadge").classList.remove("show");
         winBanner.classList.remove("show");
         updateReadout();
@@ -1404,6 +1455,12 @@
       function draw(now) {
         var W = canvas.width;
         if (!W) return;
+        /* Particle/trail updates scale with real elapsed time, so
+           dust always fades in ~half a second regardless of frame
+           rate — it can never linger and look like a pause. */
+        var dtScale = lastFrameNow ?
+          Math.min(4, Math.max(0.25, (now - lastFrameNow) / 16.7)) : 1;
+        lastFrameNow = now;
         ctx.clearRect(0, 0, W, W);
         ctx.save();
         if (shake && settings.shake) {
@@ -1484,7 +1541,7 @@
         if (trail.length && settings.motion) {
           trail = trail.filter(function (tp) { return tp.life > 0; });
           trail.forEach(function (tp) {
-            tp.life -= 0.09;
+            tp.life -= 0.09 * dtScale;
             var tpr = project(tp.p);
             ctx.beginPath();
             ctx.arc(tpr.x, tpr.y, cell * 0.3 * Math.max(0, tp.life), 0, Math.PI * 2);
@@ -1518,9 +1575,9 @@
           var gLocal = neg(basis[1]);
           particles = particles.filter(function (pt) { return pt.life > 0; });
           particles.forEach(function (pt) {
-            pt.v[0] += gLocal[0] * 0.09; pt.v[1] += gLocal[1] * 0.09; pt.v[2] += gLocal[2] * 0.09;
-            pt.p[0] += pt.v[0] * 0.03; pt.p[1] += pt.v[1] * 0.03; pt.p[2] += pt.v[2] * 0.03;
-            pt.life -= pt.decay;
+            pt.v[0] += gLocal[0] * 0.09 * dtScale; pt.v[1] += gLocal[1] * 0.09 * dtScale; pt.v[2] += gLocal[2] * 0.09 * dtScale;
+            pt.p[0] += pt.v[0] * 0.03 * dtScale; pt.p[1] += pt.v[1] * 0.03 * dtScale; pt.p[2] += pt.v[2] * 0.03 * dtScale;
+            pt.life -= pt.decay * dtScale;
             var pr = project(pt.p);
             ctx.globalAlpha = Math.max(0, pt.life);
             ctx.fillStyle = pt.color;
@@ -1535,9 +1592,9 @@
           var gDust = neg(basis[1]);
           dust = dust.filter(function (pt) { return pt.life > 0; });
           dust.forEach(function (pt) {
-            pt.v[0] += gDust[0] * 0.012; pt.v[1] += gDust[1] * 0.012; pt.v[2] += gDust[2] * 0.012;
-            pt.p[0] += pt.v[0] * 0.035; pt.p[1] += pt.v[1] * 0.035; pt.p[2] += pt.v[2] * 0.035;
-            pt.life -= pt.decay;
+            pt.v[0] += gDust[0] * 0.012 * dtScale; pt.v[1] += gDust[1] * 0.012 * dtScale; pt.v[2] += gDust[2] * 0.012 * dtScale;
+            pt.p[0] += pt.v[0] * 0.035 * dtScale; pt.p[1] += pt.v[1] * 0.035 * dtScale; pt.p[2] += pt.v[2] * 0.035 * dtScale;
+            pt.life -= pt.decay * dtScale;
             var dpr = project(pt.p);
             ctx.beginPath();
             ctx.arc(dpr.x, dpr.y, pt.size * cell * (1.6 - pt.life), 0, Math.PI * 2);
@@ -1647,6 +1704,22 @@
         var pulse = settings.visual ? 1 + 0.08 * Math.sin(now / 320) : 1;
         var r = cell * 0.34 * pulse;
         ctx.save();
+        /* Capture flare: one expanding ring as the goal catches
+           the marble, then it fades and clears itself. */
+        if (goalFlare && settings.visual) {
+          var flareAge = now - goalFlare.t0;
+          if (flareAge < 700) {
+            var flareT = flareAge / 700;
+            ctx.beginPath();
+            ctx.arc(pr.x, pr.y, r * (1.1 + flareT * 2.1), 0, Math.PI * 2);
+            ctx.strokeStyle = "rgba(67, 181, 129, " + (0.75 * (1 - flareT)) + ")";
+            ctx.lineWidth = Math.max(2, cell * 0.07 * (1 - flareT * 0.6));
+            ctx.shadowColor = "rgba(67, 181, 129, 0.9)";
+            ctx.shadowBlur = cell * 0.3 * (1 - flareT);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+          } else goalFlare = null;
+        }
         if (settings.visual) {
           var glowT = 0.5 + 0.5 * Math.sin(now / 320);
           ctx.beginPath();
@@ -1713,8 +1786,27 @@
             } else squash = null;
           }
         }
+        /* Goal capture: sink into the cup — shrink toward a nested
+           rest size with a small overshoot dip, offset slightly
+           down-screen. Stays nested while the win card is up. */
+        var sinkOff = 0;
+        if (settings.motion && (captureAnim || won)) {
+          var settle = 1;
+          if (captureAnim) {
+            var capT = Math.min(1, ((now || performance.now()) - captureAnim.t0) / captureAnim.dur);
+            settle = easeOut(capT);
+            /* dip below rest size mid-settle, then recover into it */
+            var dip = Math.sin(capT * Math.PI) * 0.07;
+            scaleX *= 1 - 0.14 * settle - dip;
+            scaleY *= 1 - 0.14 * settle - dip;
+          } else {
+            scaleX *= 0.86;
+            scaleY *= 0.86;
+          }
+          sinkOff = cell * 0.07 * settle;
+        }
         var rx = r * scaleX, ry = r * scaleY;
-        var cyOff = r - ry; /* keep the bottom planted while squashing */
+        var cyOff = r - ry + sinkOff; /* keep the bottom planted while squashing */
         var grad = ctx.createRadialGradient(
           pr.x - r * 0.38, pr.y - r * 0.42, r * 0.12,
           pr.x, pr.y, r * 1.05
@@ -1745,7 +1837,9 @@
         if (slideAnim) {
           var t = Math.min(1, (now - slideAnim.t0) / Math.max(1, slideAnim.dur));
           var totalCells = slideAnim.path.length - 1;
-          var f = easeOut(t) * totalCells;
+          /* Winning slides decelerate harder into the goal cup. */
+          var eased = slideAnim.win ? 1 - Math.pow(1 - t, 4) : easeOut(t);
+          var f = eased * totalCells;
           var idx = Math.min(totalCells - 1, Math.floor(f));
           var frac = f - idx;
           var p0 = slideAnim.path[idx], p1 = slideAnim.path[idx + 1];
@@ -1810,7 +1904,7 @@
           if (!settings.particles) { dust = []; particles = []; }
           if (!settings.motion) { trail = []; squash = null; }
           if (!settings.shake) shake = null;
-          if (!settings.visual) faceFlash = null;
+          if (!settings.visual) { faceFlash = null; goalFlare = null; }
         });
       });
       syncSettingsUI();
