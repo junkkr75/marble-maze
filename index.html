@@ -3169,6 +3169,7 @@
         /* --- Cube shell --- */
         drawShell(project, disp, -0.52, "rgba(120,110,140,0.40)", false);
         drawShell(project, disp, N - 0.48, faceOf(disp.basis[2]).color, true);
+        drawDepthDots(project, disp, mView[2], cell);
 
         /* Marble motion trail (fading ghosts, capped). */
         if (trail.length && settings.motion) {
@@ -3299,6 +3300,32 @@
           ctx.stroke();
           ctx.globalAlpha = 1;
         });
+      }
+
+      /* Depth ruler: four dots along the top-right depth edge,
+         one per slice (back to front), with the marble's slice
+         lit teal. Tipping changes which slice the marble is in,
+         so the grid plane moves relative to the cube; the dots
+         make that slice readable instead of seemingly random
+         (Level 10 playtest). */
+      function drawDepthDots(project, disp, marbleC, cell) {
+        var hi = N - 0.48;
+        for (var c = 0; c < N; c++) {
+          var pt = viewPlanePoint(disp, hi, hi, c, project);
+          var f = Math.max(0, Math.min(1, 1 - Math.abs(c - marbleC)));
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, Math.max(2.5, cell * (0.045 + 0.035 * f)),
+            0, Math.PI * 2);
+          ctx.fillStyle = f > 0.5
+            ? "rgba(45, 212, 191, 0.95)"
+            : "rgba(148, 163, 184," + (0.35 + 0.4 * f) + ")";
+          ctx.fill();
+          if (f > 0.5) {
+            ctx.strokeStyle = "rgba(204, 251, 241, 0.9)";
+            ctx.lineWidth = Math.max(1, cell * 0.015);
+            ctx.stroke();
+          }
+        }
       }
 
       function drawShell(project, disp, cVal, color, isFront) {
