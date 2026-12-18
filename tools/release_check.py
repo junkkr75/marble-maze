@@ -163,8 +163,10 @@ def check_static_contracts(html):
     share_fn = re.search(
         r"function dailyShareText\(\) \{(.*?)\n      \}", html, re.S)
     check(bool(share_fn)
-          and share_fn.group(1).count('"%s"' % CANONICAL) == 1,
-          "share text contains the canonical URL exactly once")
+          and share_fn.group(1).count('"%s?daily=1"' % CANONICAL) == 1,
+          "share text contains the daily deep-link URL exactly once")
+    check("wantsDaily" in html and "startDaily()" in html,
+          "?daily=1 deep link opens today's Daily")
 
     check(not re.search(r'<script[^>]+\bsrc=', html),
           "no external scripts (page stays self-contained)")

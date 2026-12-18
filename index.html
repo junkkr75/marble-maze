@@ -3810,7 +3810,7 @@
           " (Challenge: beat in " + r.par + ") " +
           "★★★".slice(0, r.stars) + "\n" +
           (r.archive ? "" : "Streak: " + r.streak + " 🔥\n") +
-          "https://marblecubed.vercel.app/";
+          "https://marblecubed.vercel.app/?daily=1";
       }
       document.getElementById("shareScore").addEventListener("click", function () {
         var status = document.getElementById("shareStatus");
@@ -4018,7 +4018,11 @@
       fitCanvas();
       requestAnimationFrame(tick);
       renderDailySummary();
-      if (!storageGet("marble-maze-tutorial-done")) startTutorial();
+      /* Deep link: ?daily=1 (or #daily) opens today's Daily directly,
+         so shared links land on the challenge, not the campaign. */
+      var wantsDaily = /(?:[?&#]daily(?:=1)?)(?:&|$)/.test(location.search + location.hash);
+      if (wantsDaily) startDaily();
+      else if (!storageGet("marble-maze-tutorial-done")) startTutorial();
       else {
         var resume = Math.max(0, Math.min(LEVELS.length - 1, progress.last || 0));
         setLevel(resume);
